@@ -1,24 +1,36 @@
 import Button from "./Button";
 
-const TestControls = () => {
+type Props = {
+	difficulty: "easy" | "medium" | "hard";
+	onDifficultyChange: (difficulty: "easy" | "medium" | "hard") => void;
+};
+
+const TestControls = ({ difficulty, onDifficultyChange }: Props) => {
 	return (
 		<div className='flex items-center'>
-			<div className='difficulty flex items-center gap-2 text-neutral-400 pr-3 border-r border-neutral-700'>
+			<div className='difficulty flex items-center gap-2 text-neutral-400 pr-3'>
 				<p>Difficulty: </p>
 				<Button
 					type='outline'
-					selected={true}
+					selected={difficulty === "easy"}
+					onClick={() => onDifficultyChange("easy")}
 				>
 					Easy
 				</Button>
-				<Button type='outline'>Medium</Button>
-				<Button type='outline'>Hard</Button>
-			</div>
-
-			<div className='mode flex items-center  gap-2 text-neutral-400 pl-2'>
-				<p>Mode: </p>
-				<Button type='outline'>Timed(60s)</Button>
-				<Button type='outline'>Passage</Button>
+				<Button
+					type='outline'
+					selected={difficulty === "medium"}
+					onClick={() => onDifficultyChange("medium")}
+				>
+					Medium
+				</Button>
+				<Button
+					type='outline'
+					selected={difficulty === "hard"}
+					onClick={() => onDifficultyChange("hard")}
+				>
+					Hard
+				</Button>
 			</div>
 		</div>
 	);

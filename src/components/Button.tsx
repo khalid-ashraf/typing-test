@@ -4,9 +4,10 @@ type Props = {
 	children: ReactNode;
 	type?: "default" | "outline";
 	selected?: boolean;
+	onClick?: () => void;
 };
 
-const Button = ({ children, type = "default", selected = false }: Props) => {
+const Button = ({ children, type = "default", selected = false, onClick }: Props) => {
 	const baseClasses = "px-2 py-0.5 rounded-lg transition-all whitespace-nowrap";
 	let buttonClasses = "";
 
@@ -20,6 +21,13 @@ const Button = ({ children, type = "default", selected = false }: Props) => {
 		buttonClasses = `${baseClasses} text-neutral-400 hover:text-white`;
 	}
 
-	return <button className={buttonClasses}>{children}</button>;
+	return (
+		<button
+			className={buttonClasses}
+			onClick={onClick}
+		>
+			{children}
+		</button>
+	);
 };
 export default Button;
