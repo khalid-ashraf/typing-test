@@ -79,6 +79,43 @@ describe("the limits between the cases", () => {
 		expect(caseOf(sloppy(90, (_, i) => i % 3 === 0), 5)).toBe("fastWrong");
 	});
 
+	test("one bad key is 3 misses, and half of all missed keys", () => {
+		const missing = (places: number[]) => caseOf(sloppy(60, (_, i) => places.includes(i)));
+		const o = [4, 14, 16];
+		expect(missing(o.slice(1))).not.toBe("badKey");
+		expect(missing(o)).toBe("badKey");
+		// Three other keys, and then a fourth.
+		expect(missing([...o, 0, 1, 3])).toBe("badKey");
+		expect(missing([...o, 0, 1, 3, 5])).not.toBe("badKey");
+	});
+
+	/** `presses` letters and spaces, with extra ones after the first word, which miss no key. */
+	const withExtras = (presses: number, extras: number, after = "") =>
+		caseOf(type(`we${"#".repeat(extras)}${after}${text.slice(2, presses - extras)}`, 0, LIMIT - 1));
+
+	test("many corrections are 8 deleted letters, and 15% of everything typed", () => {
+		const deleting = (presses: number, deleted: number) => withExtras(presses, deleted, "<".repeat(deleted));
+		expect(deleting(40, 7)).toBe("other");
+		expect(deleting(40, 8)).toBe("corrections");
+		expect(deleting(60, 9)).toBe("corrections");
+		expect(deleting(61, 9)).toBe("other");
+	});
+
+	test("fast is accurate from 95%, and has many mistakes below 90%", () => {
+		expect(withExtras(100, 5)).toBe("fastAccurate");
+		expect(withExtras(100, 6)).toBe("other");
+		expect(withExtras(100, 10)).toBe("other");
+		expect(withExtras(100, 11)).toBe("fastWrong");
+	});
+
+	test("slowing down is less than 60% of the speed before", () => {
+		const ending = (late: number) =>
+			caseOf([...type(text.slice(0, 40), 0, 9500), ...type(text.slice(40, 40 + late), 10_500, 14_500)]);
+		// 40 in the first ten seconds are 20 in five, and 60% of those are 12.
+		expect(ending(11)).toBe("slowedDown");
+		expect(ending(12)).toBe("careful");
+	});
+
 	test("one mistake is enough to not be careful", () => {
 		expect(caseOf(sloppy(30, (_, i) => i === 5))).toBe("other");
 	});
