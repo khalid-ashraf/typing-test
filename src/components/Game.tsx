@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 
 type CharStatus = "pending" | "correct" | "incorrect";
 
@@ -38,6 +38,11 @@ const Game = ({ text, onMetricsUpdate, onFinishedChange }: Props) => {
 
 		const clamped = value.slice(0, targetChars.length);
 		setTypedChars(clamped);
+
+		// End test if all characters have been typed
+		if (clamped.length === targetChars.length) {
+			setFinished(true);
+		}
 	};
 
 	const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -70,13 +75,6 @@ const Game = ({ text, onMetricsUpdate, onFinishedChange }: Props) => {
 
 		return () => clearInterval(interval);
 	}, [started, finished]);
-
-	useEffect(() => {
-		// End test if all characters have been typed
-		if (typedChars.length === targetChars.length && !finished) {
-			setFinished(true);
-		}
-	}, [typedChars.length, targetChars.length, finished]);
 
 	// Update metrics when they change
 	useEffect(() => {
@@ -148,4 +146,5 @@ const Game = ({ text, onMetricsUpdate, onFinishedChange }: Props) => {
 	);
 };
 
-export default Game;
+// The parent renders again for every new metric. The text only has to follow its own state.
+export default memo(Game);

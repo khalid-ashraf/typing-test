@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import "./App.css";
 
 import Navbar from "./components/Navbar";
@@ -46,6 +46,12 @@ const App = () => {
 		setTimeLeft(60); // Reset time
 	};
 
+	const handleMetricsUpdate = useCallback((metrics: { wpm: number; accuracy: number; timeLeft: number }) => {
+		setWpm(metrics.wpm);
+		setAccuracy(metrics.accuracy);
+		setTimeLeft(metrics.timeLeft);
+	}, []);
+
 	return (
 		<div className='flex flex-col items-center max-w-full'>
 			<Navbar personalBest={personalBest} />
@@ -59,12 +65,8 @@ const App = () => {
 			<Game
 				key={resetTrigger} // Force re-render when resetTrigger changes
 				text={data[difficulty][0].text}
-				onMetricsUpdate={(metrics) => {
-					setWpm(metrics.wpm);
-					setAccuracy(metrics.accuracy);
-					setTimeLeft(metrics.timeLeft);
-				}}
-				onFinishedChange={(finished) => setFinished(finished)}
+				onMetricsUpdate={handleMetricsUpdate}
+				onFinishedChange={setFinished}
 			/>
 		</div>
 	);
