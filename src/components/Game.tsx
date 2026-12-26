@@ -12,7 +12,10 @@ const Game = ({ text, onMetricsUpdate, onFinishedChange }: Props) => {
 	const targetChars = text.toLowerCase().replace(/\./g, "").split("");
 
 	const [typedChars, setTypedChars] = useState<string>("");
-	const [statuses, setStatuses] = useState<CharStatus[]>(targetChars.map(() => "pending"));
+	const statuses = targetChars.map((char, i): CharStatus => {
+		if (i >= typedChars.length) return "pending";
+		return typedChars[i] === char ? "correct" : "incorrect";
+	});
 
 	const [started, setStarted] = useState<boolean>(false);
 	const [timeLeft, setTimeLeft] = useState<number>(60);
@@ -46,7 +49,6 @@ const Game = ({ text, onMetricsUpdate, onFinishedChange }: Props) => {
 
 	const resetTest = () => {
 		setTypedChars("");
-		setStatuses(targetChars.map(() => "pending"));
 		setStarted(false);
 		setTimeLeft(60);
 		setFinished(false);
@@ -69,21 +71,12 @@ const Game = ({ text, onMetricsUpdate, onFinishedChange }: Props) => {
 		return () => clearInterval(interval);
 	}, [started, finished]);
 
-	// Update statuses when typedChars changes
 	useEffect(() => {
-		const newStatuses = targetChars.map((char, i) => {
-			if (i >= typedChars.length) return "pending";
-
-			return typedChars[i] === char ? "correct" : "incorrect";
-		});
-
-		setStatuses(newStatuses);
-
 		// End test if all characters have been typed
 		if (typedChars.length === targetChars.length && !finished) {
 			setFinished(true);
 		}
-	}, [typedChars, targetChars, finished]);
+	}, [typedChars.length, targetChars.length, finished]);
 
 	// Update metrics when they change
 	useEffect(() => {
