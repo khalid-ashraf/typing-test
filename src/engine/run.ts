@@ -1,0 +1,78 @@
+// The state of a run, built from one list of key presses. Times are in milliseconds.
+
+/** One key press: a single character, " " or "Backspace". */
+export interface KeyPress {
+	key: string;
+	time: number;
+}
+
+/** A key press that counted, with what the text looked like just before it. */
+export interface LoggedKey extends KeyPress {
+	/** The next character of the text. After the last letter of a word, this is " ". */
+	expected: string;
+	/** Whether the word had no mistake in it yet. */
+	onTrack: boolean;
+}
+
+export interface Run {
+	readonly words: readonly string[];
+	/** How long the run lasts, in milliseconds. Infinity for no limit. */
+	readonly limit: number;
+	/** What was typed for each word so far. The last one is the current word. */
+	readonly typed: readonly string[];
+	/** Every key press that counted. The clock starts at the first one. */
+	readonly keys: readonly LoggedKey[];
+	/** Whether the end of the text was reached. */
+	readonly complete: boolean;
+}
+
+export function newRun(text: string, limit: number): Run {
+	return { words: text.split(" "), limit, typed: [""], keys: [], complete: false };
+}
+
+/** How long the run has lasted at a moment in time. It stops growing at the end of the run. */
+export function elapsed({ keys, limit, complete }: Run, now: number) {
+	if (keys.length === 0) return 0;
+	const start = keys[0].time;
+	const end = complete ? keys[keys.length - 1].time : start + limit;
+	return Math.max(0, Math.min(now, end) - start);
+}
+
+export function isOver(run: Run, now: number) {
+	return run.complete || (run.keys.length > 0 && elapsed(run, now) >= run.limit);
+}
+
+/** Anything that shows as one character, except a space. Leaves out keys such as "Enter". */
+const isLetter = (key: string) => key.length === 1 && /[^\s\p{C}]/u.test(key);
+
+/** The run after one more key press. A key that changes nothing gives back the same run. */
+export function pressKey(run: Run, { key, time }: KeyPress): Run {
+	const { words, typed } = run;
+	// Only a letter starts the clock.
+	if (run.keys.length === 0 ? !isLetter(key) : isOver(run, time)) return run;
+
+	const index = typed.length - 1;
+	const word = words[index];
+	const current = typed[index];
+	const before = typed.slice(0, -1);
+	const isLast = index === words.length - 1;
+	const pressed = { key, time, expected: word[current.length] ?? " ", onTrack: word.startsWith(current) };
+	const keys = [...run.keys, pressed];
+
+	if (key === "Backspace") {
+		if (current) return { ...run, keys, typed: [...before, current.slice(0, -1)] };
+		// Back into the word before, but only if there is something to correct.
+		if (index === 0 || before[index - 1] === words[index - 1]) return run;
+		return { ...run, keys, typed: before };
+	}
+	if (key === " ") {
+		return isLast ? { ...run, keys, complete: true } : { ...run, keys, typed: [...typed, ""] };
+	}
+	if (!isLetter(key)) return run;
+	return { ...run, keys, typed: [...before, current + key], complete: isLast && current + key === word };
+}
+
+/** The run after a whole list of key presses. */
+export function play(text: string, limit: number, keys: readonly KeyPress[]) {
+	return keys.reduce(pressKey, newRun(text, limit));
+}
