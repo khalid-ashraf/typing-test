@@ -63,15 +63,72 @@ export function isNewBest(result: Score, best = 0) {
 }
 
 /**
- * The keys that were missed, the most missed first. After a wrong letter, the rest of the word
- * is often shifted by one, so only the first mistake in a word counts. Spaces do not count.
+ * The places in the word of the letters that were missed: replaced by another one, or skipped.
+ * Matches as many typed letters as possible, so one skipped or extra letter does not turn the
+ * right ones after it into misses. Until the word was left, the rest of it is not missed yet.
  */
-export function missedKeys({ keys }: Run) {
-	const counts = new Map<string, number>();
-	for (const press of keys) {
-		if (!isMistake(press) || !press.onTrack || press.key === " " || press.expected === " ") continue;
-		const key = press.expected.toUpperCase();
-		counts.set(key, (counts.get(key) ?? 0) + 1);
+function missedPlaces(word: string, typed: string, wasLeft: boolean) {
+	const wanted = wasLeft ? word : word.slice(0, typed.length);
+	// matches[i][j] is how many letters fit between the wanted ones from i and the typed ones from j.
+	const matches = Array.from({ length: wanted.length + 1 }, () => Array<number>(typed.length + 1).fill(0));
+	for (let i = wanted.length - 1; i >= 0; i--) {
+		for (let j = typed.length - 1; j >= 0; j--) {
+			matches[i][j] =
+				wanted[i] === typed[j] ? matches[i + 1][j + 1] + 1 : Math.max(matches[i + 1][j], matches[i][j + 1]);
+		}
 	}
+
+	const places: number[] = [];
+	let i = 0;
+	let j = 0;
+	while (i < wanted.length && (wasLeft || j < typed.length)) {
+		if (wanted[i] === typed[j]) {
+			i++;
+			j++;
+		} else if (matches[i][j + 1] > matches[i + 1][j]) {
+			j++; // An extra letter
+		} else {
+			if (matches[i + 1][j + 1] === matches[i][j]) j++; // Another letter in its place
+			places.push(i++);
+		}
+	}
+	return places;
+}
+
+/** The keys that were missed, the most missed first. Misses that were corrected count too, but spaces do not. */
+export function missedKeys({ words, keys }: Run) {
+	const counts = new Map<string, number>();
+	/** For each word so far, what was typed and which missed places were counted. */
+	const attempts = [{ typed: "", counted: new Set<number>() }];
+
+	const countMisses = (wasLeft: boolean) => {
+		const word = words[attempts.length - 1];
+		const { typed, counted } = attempts[attempts.length - 1];
+		for (const place of missedPlaces(word, typed, wasLeft)) {
+			if (counted.has(place)) continue;
+			counted.add(place);
+			const key = word[place].toUpperCase();
+			counts.set(key, (counts.get(key) ?? 0) + 1);
+		}
+	};
+
+	keys.forEach(({ key }, i) => {
+		const current = attempts[attempts.length - 1];
+		if (key === " ") {
+			countMisses(true);
+			attempts.push({ typed: "", counted: new Set() });
+		} else if (key !== "Backspace") {
+			current.typed += key;
+			if (i === keys.length - 1) countMisses(false);
+		} else {
+			// Count before the letters are gone. A second Backspace in a row has nothing new to count.
+			if (current.typed && keys[i - 1].key !== "Backspace") countMisses(false);
+			if (current.typed) current.typed = current.typed.slice(0, -1);
+			else attempts.pop();
+			// These places are typed again, and can be missed again.
+			const { typed, counted } = attempts[attempts.length - 1];
+			for (const place of counted) if (place >= typed.length) counted.delete(place);
+		}
+	});
 	return [...counts].map(([key, count]) => ({ key, count })).sort((a, b) => b.count - a.count);
 }

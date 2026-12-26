@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { texts } from "../content/texts.ts";
 import { play } from "./run.ts";
 import { isNewBest, missedKeys, score, shown } from "./score.ts";
 import { type } from "./testRuns.ts";
@@ -124,13 +125,50 @@ describe("missed keys", () => {
 		]);
 	});
 
-	test("count only the first mistake in a word, but again after it was corrected", () => {
-		expect(missed("xhx")).toEqual([{ key: "T", count: 1 }]);
-		expect(missed("x<x<t")).toEqual([{ key: "T", count: 2 }]);
+	test("count every miss, also several in one word", () => {
+		expect(missed("xhx")).toEqual([
+			{ key: "T", count: 1 },
+			{ key: "E", count: 1 },
+		]);
+		const words = "good food book moon room soon";
+		const run = play(words, MINUTE, type(words.replaceAll("o", "p"), 0, 1000));
+		expect(missedKeys(run)).toEqual([{ key: "O", count: 12 }]);
 	});
 
-	test("leave out spaces", () => {
-		expect(missed("th suns rose")).toEqual([]);
+	test("count again when a correction misses too, but not when an earlier miss is left in", () => {
+		expect(missed("x<x<t")).toEqual([{ key: "T", count: 2 }]);
+		expect(missed("thx < <<e sun")).toEqual([{ key: "E", count: 1 }]);
+		// The "a" is skipped once. Only the "e" is typed again.
+		expect(missedKeys(play("late sun", MINUTE, type("lte<e ", 0, 1000)))).toEqual([{ key: "A", count: 1 }]);
+	});
+
+	test("leave out the letters after a skipped or an extra one", () => {
+		expect(missed("te sun")).toEqual([{ key: "H", count: 1 }]);
+		expect(missed("the ssun roose late")).toEqual([]);
+	});
+
+	test("leave out letters that were not reached yet", () => {
+		expect(missedKeys(play("then", MINUTE, type("thhe", 0, 1000)))).toEqual([]);
+		expect(missedKeys(play("went", MINUTE, type("wt", 0, 1000)))).toEqual([{ key: "E", count: 1 }]);
+	});
+
+	test("include the letters skipped by an early space, but never the space itself", () => {
+		expect(missed("th suns rose")).toEqual([{ key: "E", count: 1 }]);
+		expect(missed("thesun ")).toEqual([]);
+	});
+
+	test.each(Object.entries(texts))("%s: a key that always fails is counted exactly", (_, list) => {
+		const words = list.join(" ");
+		for (const letter of "abcdefghijklmnopqrstuvwxyz") {
+			const count = words.toLowerCase().split(letter).length - 1;
+			const expected = count > 0 ? [{ key: letter.toUpperCase(), count }] : [];
+			// Nothing appears, or another letter does.
+			for (const instead of ["", "#", "e", "l", "o"].filter((other) => other !== letter)) {
+				const typed = `${words.replace(new RegExp(letter, "gi"), instead)} `;
+				const run = play(words, Infinity, type(typed, 0, 1000));
+				expect(missedKeys(run), `"${instead}" for "${letter}"`).toEqual(expected);
+			}
+		}
 	});
 
 	test("do not tell capitals and small letters apart", () => {

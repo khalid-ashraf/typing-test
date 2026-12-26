@@ -83,6 +83,13 @@ describe("the limits between the cases", () => {
 		expect(caseOf(sloppy(30, (_, i) => i === 5))).toBe("other");
 	});
 
+	test("every miss of the bad key counts", () => {
+		const words = "good food book moon room soon";
+		const run = play(words, LIMIT, type(words.replaceAll("o", "p"), 0, 14_000));
+		const lines = seeds.map((seed) => judge(run, seed).line);
+		expect(lines).toContain("You missed the O key 12 times. It took it personally.");
+	});
+
 	test("the bad key has a readable name", () => {
 		const commas = "a, a, a, a, a, a, a,";
 		const run = play(commas, LIMIT, type(commas.replaceAll(",", "."), 0, 14_000));

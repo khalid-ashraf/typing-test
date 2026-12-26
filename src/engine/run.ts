@@ -10,8 +10,6 @@ export interface KeyPress {
 export interface LoggedKey extends KeyPress {
 	/** The next character of the text. After the last letter of a word, this is " ". */
 	expected: string;
-	/** Whether the word had no mistake in it yet. */
-	onTrack: boolean;
 }
 
 export interface Run {
@@ -56,7 +54,7 @@ export function pressKey(run: Run, { key, time }: KeyPress): Run {
 	const current = typed[index];
 	const before = typed.slice(0, -1);
 	const isLast = index === words.length - 1;
-	const pressed = { key, time, expected: word[current.length] ?? " ", onTrack: word.startsWith(current) };
+	const pressed = { key, time, expected: word[current.length] ?? " " };
 	const keys = [...run.keys, pressed];
 
 	if (key === "Backspace") {
