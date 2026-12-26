@@ -57,6 +57,19 @@ describe("the clock", () => {
 		expect(isOver(run, 17_000)).toBe(true);
 		expect(elapsed(run, 1e9)).toBe(15_000);
 	});
+
+	test("ends the run at its limit for any start time", () => {
+		// Browsers give times in tenths of a millisecond, and most of those cannot be stored exactly.
+		for (let tenths = 170_000; tenths < 180_000; tenths++) {
+			const time = tenths / 10;
+			for (const limit of [15_000, 30_000, MINUTE]) {
+				const run = play(text, limit, [{ key: "t", time }]);
+				const later = time + 10 * MINUTE;
+				expect(isOver(run, later), `from ${time}`).toBe(true);
+				expect(pressKey(run, { key: "h", time: later })).toBe(run);
+			}
+		}
+	});
 });
 
 describe("the end", () => {

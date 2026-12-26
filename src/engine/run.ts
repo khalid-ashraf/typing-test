@@ -32,8 +32,10 @@ export function newRun(text: string, limit: number): Run {
 export function elapsed({ keys, limit, complete }: Run, now: number) {
 	if (keys.length === 0) return 0;
 	const start = keys[0].time;
-	const end = complete ? keys[keys.length - 1].time : start + limit;
-	return Math.max(0, Math.min(now, end) - start);
+	// Never add the limit to the start: rounding can make the result a little less than the limit,
+	// and then the run would never end.
+	const length = complete ? keys[keys.length - 1].time - start : limit;
+	return Math.max(0, Math.min(now - start, length));
 }
 
 export function isOver(run: Run, now: number) {
