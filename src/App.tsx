@@ -68,6 +68,8 @@ const App = () => {
 		setRun(newRun(nextPicked.join(" "), LIMIT));
 		setNow(0);
 		setRunCount(runCount + 1);
+		// On a phone, Reset is far below the start of the text.
+		window.scrollTo(0, 0);
 	};
 
 	return (
