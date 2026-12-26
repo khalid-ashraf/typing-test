@@ -1,4 +1,4 @@
-import { type ChangeEvent, memo, type SyntheticEvent, useRef } from "react";
+import { type ChangeEvent, Fragment, memo, type SyntheticEvent, useRef } from "react";
 import type { KeyPress, Run } from "../engine/run";
 
 type Props = {
@@ -13,53 +13,66 @@ const colorOf = (letter: string, written: string | undefined, isPassed: boolean)
 	return written === letter ? "text-green-600" : "text-red-600";
 };
 
-/** The letters of the text, with extra typed letters at the end of their word. */
-const lettersOf = ({ words, typed }: Run) =>
-	words.flatMap((word, i) => {
+type Letter = { letter: string; color: string; isNext: boolean };
+
+/** The words of the text with the space after each. Extra typed letters are at the end of their word. */
+const wordsOf = ({ words, typed }: Run) =>
+	words.map((word, i) => {
 		const written = typed[i] ?? "";
 		const isCurrent = i === typed.length - 1;
 		const isPassed = i < typed.length - 1;
-		const letters = [...(word + written.slice(word.length))].map((letter, at) => ({
+		const letters = [...(word + written.slice(word.length))].map((letter, at): Letter => ({
 			letter,
 			color: colorOf(word[at], written[at], isPassed),
 			isNext: isCurrent && at === written.length,
 		}));
-		if (i === words.length - 1) return letters;
+		if (i === words.length - 1) return { letters };
 		const color = isPassed ? "text-green-600" : "text-white";
-		return [...letters, { letter: " ", color, isNext: isCurrent && written.length >= word.length }];
+		const space: Letter = { letter: " ", color, isNext: isCurrent && written.length >= word.length };
+		return { letters, space };
 	});
 
 // The time on screen changes every second. The text only has to follow the typing.
-const Text = memo(({ run, over }: Pick<Props, "run" | "over">) =>
-	lettersOf(run).map(({ letter, color, isNext }, i) => (
+const Text = memo(({ run, over }: Pick<Props, "run" | "over">) => {
+	const show = ({ letter, color, isNext }: Letter, key?: number) => (
 		<span
-			key={i}
+			key={key}
 			className={`px-[1px] text-xl ${color} ${isNext && !over ? "underline decoration-blue-500" : ""}`}
 		>
 			{letter}
 		</span>
-	)),
-);
+	);
+	return wordsOf(run).map(({ letters, space }, i) => (
+		<Fragment key={i}>
+			{/* A row never ends inside a word, not even after a hyphen, unless the word is longer than a row. */}
+			<span className='inline-block max-w-full'>{letters.map(show)}</span>
+			{space && show(space)}
+		</Fragment>
+	));
+});
 
 const block = (e: SyntheticEvent) => e.preventDefault();
 
 const Game = ({ run, over, onKeys, onReset }: Props) => {
 	const inputRef = useRef<HTMLTextAreaElement | null>(null);
-	const keyTime = useRef<number | null>(null);
+	const lastKey = useRef<KeyPress | null>(null);
 
 	const typed = run.typed.join(" ");
 
 	/** Turns the change in the field into key presses. */
 	const handleChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
 		const { value } = e.target;
-		// The key press has the exact time, but on-screen keyboards do not always send one.
-		const time = keyTime.current ?? e.timeStamp;
-		keyTime.current = null;
-
 		let same = 0;
 		while (same < typed.length && typed[same] === value[same]) same++;
 		const removed = Array<string>(typed.length - same).fill("Backspace");
-		onKeys([...removed, ...value.slice(same)].map((key) => ({ key, time })));
+		const keys = [...removed, ...value.slice(same)];
+
+		// The key press has the exact time, but on-screen keyboards, dictation and the emoji panel do
+		// not always send one. Then the last key can be an old one that wrote nothing, such as Shift.
+		const pressed = lastKey.current;
+		lastKey.current = null;
+		const time = pressed && keys.every((key) => key === pressed.key) ? pressed.time : e.timeStamp;
+		onKeys(keys.map((key) => ({ key, time })));
 	};
 
 	return (
@@ -80,7 +93,7 @@ const Game = ({ run, over, onKeys, onReset }: Props) => {
 				ref={inputRef}
 				value={typed}
 				onChange={handleChange}
-				onKeyDown={(e) => (keyTime.current = e.timeStamp)}
+				onKeyDown={(e) => (lastKey.current = { key: e.key, time: e.timeStamp })}
 				onPaste={block}
 				onDrop={block}
 				spellCheck={false}
