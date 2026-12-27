@@ -44,6 +44,14 @@ const SpeedChart = ({ run }: { run: Run }) => {
 				className='plot'
 				aria-hidden
 			>
+				{mistakes.map(placeOf).map(({ x, y }, i) => (
+					<Cross
+						key={i}
+						x={`${x}%`}
+						y={`${y}%`}
+					/>
+				))}
+				{/* After the crosses, so that many of them do not hide it. */}
 				<svg
 					viewBox='0 0 100 100'
 					preserveAspectRatio='none'
@@ -54,13 +62,6 @@ const SpeedChart = ({ run }: { run: Run }) => {
 						d={`M${line.join("L")}H100`}
 					/>
 				</svg>
-				{mistakes.map(placeOf).map(({ x, y }, i) => (
-					<Cross
-						key={i}
-						x={`${x}%`}
-						y={`${y}%`}
-					/>
-				))}
 			</svg>
 			<p aria-hidden>
 				<span>0s</span>
