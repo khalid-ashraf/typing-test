@@ -1,0 +1,111 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { typeNames } from "../content/texts.ts";
+import { missedKeys } from "../engine/score.ts";
+import { keyName } from "../engine/verdict.ts";
+import type { Result } from "../result.ts";
+import type { Options } from "../storage.ts";
+import SpeedChart from "./SpeedChart.tsx";
+import Stat from "./Stat.tsx";
+import { useKeyPause } from "./useKeyPause.ts";
+
+type Props = { result: Result; options: Options; onAgain: () => void };
+
+const focusAndSelect = (field: HTMLInputElement | null) => {
+	field?.focus();
+	field?.select();
+};
+
+/** Everything on the results screen below the summary. */
+const Results = ({ result, options, onAgain }: Props) => {
+	const [copy, setCopy] = useState<"none" | "done" | "failed">("none");
+	const againRef = useRef<HTMLButtonElement>(null);
+	const messageRef = useRef<HTMLParagraphElement>(null);
+	useKeyPause();
+
+	useLayoutEffect(() => {
+		const focus = () => againRef.current!.focus({ preventScroll: true });
+		if (document.hasFocus()) {
+			focus();
+			return;
+		}
+		// The visitor is in another tab, or on the page around the game. Taking the focus now would
+		// pull it out of that page, so the button gets it when they come back.
+		window.addEventListener("focus", focus, { once: true });
+		return () => window.removeEventListener("focus", focus);
+	}, []);
+
+	const { wpm, accuracy, raw, best, isNewBest, verdict, run } = result;
+	const missed = missedKeys(run).slice(0, 3);
+	const line = `Typing test (${options.seconds}s, ${typeNames[options.type]}): ${wpm} WPM, ${accuracy}% accuracy. "${verdict}"`;
+
+	const copyLine = async () => {
+		// Empty first, so that a second copy is announced too.
+		setCopy("none");
+		// On a narrow screen, the message is below the button, which can be the last thing in the window.
+		messageRef.current?.scrollIntoView({ block: "nearest" });
+		try {
+			await navigator.clipboard.writeText(line);
+			setCopy("done");
+		} catch {
+			// Blocked, or not available at all.
+			setCopy("failed");
+		}
+	};
+
+	return (
+		<>
+			<p className='stats more'>
+				<Stat
+					value={raw}
+					name='raw WPM'
+				/>{" "}
+				<Stat
+					value={best || "--"}
+					name={isNewBest ? "New best" : "best"}
+					isNew={isNewBest}
+				/>
+			</p>
+			<SpeedChart run={run} />
+			{missed.length > 0 && (
+				<p className='missed'>
+					Missed most: {missed.map(({ key, count }) => `${keyName(key)} (${count})`).join(", ")}
+				</p>
+			)}
+			<div className='actions'>
+				<button
+					ref={againRef}
+					type='button'
+					onClick={onAgain}
+				>
+					Appeal: try again
+				</button>
+				<button
+					type='button'
+					onClick={copyLine}
+				>
+					Copy result
+				</button>
+				{copy === "failed" ? (
+					<label>
+						Copy it by hand:
+						<input
+							ref={focusAndSelect}
+							type='text'
+							readOnly
+							value={line}
+						/>
+					</label>
+				) : (
+					<p
+						ref={messageRef}
+						role='status'
+					>
+						{copy === "done" && "Copied."}
+					</p>
+				)}
+			</div>
+		</>
+	);
+};
+
+export default Results;

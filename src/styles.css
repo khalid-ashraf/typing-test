@@ -39,6 +39,8 @@ main {
 	min-height: 100svh;
 	margin-inline: auto;
 	padding: 20px;
+	/* The results can bring a scroll bar. It takes its width from this side, so that nothing moves. */
+	padding-right: calc(20px - (100vw - 100%));
 }
 
 header {
@@ -55,12 +57,14 @@ h1 {
 
 .best,
 .numbers,
-footer p {
+footer p,
+.results {
 	color: var(--fg-muted, #a3a3a3);
 }
 
 .best,
-.numbers {
+.numbers,
+.results {
 	font-variant-numeric: tabular-nums;
 }
 
@@ -137,7 +141,15 @@ button {
 	font-weight: 600;
 }
 
-/* Time, speed and accuracy */
+/*
+ * Everything below the options. The text and the results take the same place, so the heading and
+ * the options stay where they are. On a narrow screen, the results may reach further down.
+ */
+.screen {
+	height: 328px;
+}
+
+/* Time and speed */
 
 .numbers {
 	display: flex;
@@ -258,6 +270,122 @@ footer p {
 	text-wrap: pretty;
 }
 
+/* The results */
+
+.results {
+	display: grid;
+	grid-template-columns: 100%;
+	align-content: start;
+	gap: 12px;
+	padding-top: var(--gap);
+	font-size: 16px;
+}
+
+.summary {
+	display: grid;
+	gap: inherit;
+}
+
+.verdict {
+	color: var(--fg, #f5f5f5);
+	font: 600 28px / 1.2 var(--font-heading, system-ui, sans-serif);
+	letter-spacing: -0.02em;
+	text-wrap: balance;
+}
+
+.stats {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	line-height: 1.2;
+	white-space: nowrap;
+}
+
+.stat strong {
+	font-size: 24px;
+}
+
+.new {
+	color: var(--accent, #c6f135);
+}
+
+.chart {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 10px 16px;
+	border: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
+	border-radius: 16px;
+	background: var(--card, #111);
+	font-size: 14px;
+	line-height: 18px;
+}
+
+.chart p {
+	display: flex;
+	justify-content: space-between;
+}
+
+.chart svg {
+	overflow: visible;
+	fill: none;
+	stroke: #ff6b6b;
+	stroke-width: 2px;
+}
+
+.plot {
+	flex: 1 0 84px;
+	width: 100%;
+	min-height: 0;
+	border-block: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
+}
+
+.chart .line {
+	stroke: var(--accent, #c6f135);
+	/* The chart is stretched to fill its place, but the line is not. */
+	vector-effect: non-scaling-stroke;
+}
+
+.sample {
+	width: 10px;
+	height: 10px;
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	color: var(--fg, #f5f5f5);
+	/* The space below, when the results are taller than the window. */
+	padding-bottom: 4px;
+}
+
+/* On a narrow screen, there is always a row for it, or it could appear below the window. */
+.actions p {
+	flex-basis: 100%;
+	min-height: 24px;
+}
+
+.actions label {
+	display: flex;
+	flex: 1 0 280px;
+	align-items: center;
+	gap: 12px;
+	white-space: nowrap;
+}
+
+.actions input {
+	flex: 1;
+	min-width: 0;
+	height: 44px;
+	padding-inline: 12px;
+	border: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
+	border-radius: 10px;
+	background: var(--card, #111);
+	color: var(--fg, #f5f5f5);
+	font: inherit;
+}
+
 button {
 	height: 44px;
 	padding-inline: 20px;
@@ -296,6 +424,10 @@ button {
 		width: 304px;
 	}
 
+	.screen {
+		height: 314px;
+	}
+
 	.box {
 		padding: 24px 28px;
 	}
@@ -309,6 +441,63 @@ button {
 	footer p {
 		min-height: 0;
 		font-size: inherit;
+	}
+
+	/* The chart is next to the numbers and the missed keys, and takes the height that is left. */
+	.results {
+		grid-template: auto auto auto 1fr auto / 320px 1fr;
+		align-content: stretch;
+		gap: 8px 24px;
+	}
+
+	.summary {
+		grid-area: 1 / 1 / 3 / -1;
+		grid-template: subgrid / subgrid;
+	}
+
+	.verdict {
+		grid-column: 1 / -1;
+		margin-bottom: 4px;
+		font-size: 32px;
+	}
+
+	.stats {
+		grid-template-columns: 152px 1fr;
+	}
+
+	.stat strong {
+		font-size: 28px;
+	}
+
+	.more {
+		grid-row: 3;
+	}
+
+	.chart {
+		grid-area: 2 / 2 / 5 / 3;
+	}
+
+	.missed {
+		grid-row: 4;
+	}
+
+	.actions {
+		grid-area: 5 / 1 / 6 / -1;
+		flex-wrap: nowrap;
+		margin-top: 4px;
+		padding-bottom: 0;
+	}
+
+	.actions p {
+		flex-basis: auto;
+	}
+
+	.actions label {
+		flex: 1;
+	}
+
+	.plot {
+		flex-basis: 48px;
 	}
 }
 
@@ -328,6 +517,54 @@ button {
 	/* In steps, because a browser redraws a smooth one 60 times a second. */
 	.waiting {
 		animation: blink 1.1s step-end infinite;
+	}
+
+	/* The parts of the results rise one after another. The last one stands still after 0.55s. */
+	.verdict,
+	.stats,
+	.chart,
+	.missed,
+	.actions {
+		animation: rise 0.3s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+	}
+
+	.summary .stats {
+		animation-delay: 0.05s;
+	}
+
+	.more {
+		animation-delay: 0.1s;
+	}
+
+	.chart {
+		animation-delay: 0.15s;
+	}
+
+	.missed {
+		animation-delay: 0.2s;
+	}
+
+	.actions {
+		animation-delay: 0.25s;
+	}
+}
+
+/* Windows contrast themes leave the colours of a drawing alone, and lime is hard to see on white. */
+@media (forced-colors: active) {
+	.chart svg,
+	.chart .line {
+		stroke: CanvasText;
+	}
+
+	.plot {
+		border-color: CanvasText;
+	}
+}
+
+@keyframes rise {
+	from {
+		opacity: 0;
+		translate: 0 12px;
 	}
 }
 

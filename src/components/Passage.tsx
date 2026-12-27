@@ -25,14 +25,13 @@ const Word = memo(({ word, written = "", isPassed }: WordProps) => (
 type Props = Pick<Run, "words" | "typed"> & {
 	/** Whether the cursor blinks, to show that the text waits for the first letter. */
 	isWaiting: boolean;
-	isLocked: boolean;
 };
 
 /**
  * Three rows of the text, with the cursor on the letter to type next.
  * Not in memo(): in this version of React, useEffectEvent then keeps using the first render.
  */
-const Passage = ({ words, typed, isWaiting, isLocked }: Props) => {
+const Passage = ({ words, typed, isWaiting }: Props) => {
 	const textRef = useRef<HTMLDivElement>(null);
 	const cursorRef = useRef<HTMLSpanElement>(null);
 
@@ -87,7 +86,6 @@ const Passage = ({ words, typed, isWaiting, isLocked }: Props) => {
 			<span
 				ref={cursorRef}
 				className={isWaiting ? "cursor waiting" : "cursor"}
-				hidden={isLocked}
 			/>
 		</div>
 	);

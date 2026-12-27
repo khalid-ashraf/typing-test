@@ -2,6 +2,9 @@
 
 export type TextType = keyof typeof texts;
 
+/** What the visitor calls them. */
+export const typeNames: Record<TextType, string> = { plain: "Plain", office: "Office", picky: "Picky" };
+
 const plain =
 	"about above across after again air all also always and animal another answer any around ask away back before " +
 	"begin behind best better between big boat book both box bring build busy call carry change city clean clear " +

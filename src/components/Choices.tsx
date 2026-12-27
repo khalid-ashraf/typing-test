@@ -9,6 +9,9 @@ type Props<Value> = {
 	onClicked: () => void;
 };
 
+/** The arrow keys send clicks too, but without a mouse button. A finger counts as a mouse. */
+const isByMouse = (click: Event) => (click as UIEvent).detail > 0;
+
 /** A row of radio buttons that look like buttons. */
 const Choices = <Value extends string | number>({ name, values, chosen, labelOf, onChoose, onClicked }: Props<Value>) => (
 	<fieldset className='choices'>
@@ -19,12 +22,15 @@ const Choices = <Value extends string | number>({ name, values, chosen, labelOf,
 					type='radio'
 					name={name}
 					checked={value === chosen}
-					onChange={() => onChoose(value)}
+					onChange={({ nativeEvent }) => {
+						onChoose(value);
+						if (isByMouse(nativeEvent)) onClicked();
+					}}
 					// Pressing the mouse button leaves the focus where it is. Taking it from the text would
 					// cancel the run, even for a click on the option that is already chosen.
 					onMouseDown={(e) => e.preventDefault()}
-					// The arrow keys send clicks too, but without a mouse button.
-					onClick={(e) => e.detail > 0 && onClicked()}
+					// Also for the option that is already chosen, which does not change.
+					onClick={({ nativeEvent }) => isByMouse(nativeEvent) && onClicked()}
 				/>
 				<span>{labelOf(value)}</span>
 			</label>
