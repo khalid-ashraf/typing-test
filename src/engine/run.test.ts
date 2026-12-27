@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { elapsed, isOver, newRun, play, pressKey } from "./run.ts";
+import { backspacesForWord, elapsed, isOver, newRun, play, pressKey } from "./run.ts";
 import { type } from "./testRuns.ts";
 
 const MINUTE = 60_000;
@@ -25,6 +25,20 @@ describe("words", () => {
 	test("Backspace does not go back into a correct word", () => {
 		const run = play(text, MINUTE, type("the ", 0, 1000));
 		expect(pressKey(run, { key: "Backspace", time: 1100 })).toBe(run);
+	});
+
+	test.each([
+		["it's", 4, [""]],
+		["it's ", 5, ["it's", ""]], // Correct, so Backspace does not go back
+		["it's re-do", 5, ["it's", ""]],
+		["it's re-xo ", 6, ["it's", ""]],
+		["it's  ", 1, ["it's", ""]], // The skipped word had no letters
+		["", 1, [""]],
+	])("Backspace often enough takes back the whole word: %j", (characters, count, left) => {
+		const run = play("it's re-do me", MINUTE, type(characters, 0, 1000));
+		expect(backspacesForWord(run)).toBe(count);
+		const keys = Array.from({ length: count }, () => ({ key: "Backspace", time: 1100 }));
+		expect(keys.reduce(pressKey, run).typed).toEqual(left);
 	});
 
 	test("capitals and punctuation count", () => {

@@ -72,6 +72,12 @@ export function pressKey(run: Run, { key, time }: KeyPress): Run {
 	return { ...run, keys, typed: [...before, current + key], complete: isLast && current + key === word };
 }
 
+/** How many times Backspace takes back a whole word. Between two words, that is the one before. */
+export function backspacesForWord({ typed }: Run) {
+	const [before = "", current] = ["", ...typed].slice(-2);
+	return current.length || before.length + 1;
+}
+
 /** The run after a whole list of key presses. */
 export function play(text: string, limit: number, keys: readonly KeyPress[]) {
 	return keys.reduce(pressKey, newRun(text, limit));
