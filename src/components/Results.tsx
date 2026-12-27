@@ -11,8 +11,10 @@ import { useKeyPause } from "./useKeyPause.ts";
 type Props = { result: Result; options: Options; onAgain: () => void };
 
 const focusAndSelect = (field: HTMLInputElement | null) => {
-	field?.focus();
-	field?.select();
+	if (!field) return;
+	field.focus();
+	field.select();
+	field.scrollLeft = 0; // The browser shows the end of the line
 };
 
 /** Everything on the results screen below the summary. */

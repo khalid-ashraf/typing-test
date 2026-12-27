@@ -371,6 +371,7 @@ footer p {
 	display: flex;
 	flex: 1 0 280px;
 	align-items: center;
+	min-width: 0;
 	gap: 12px;
 	white-space: nowrap;
 }
