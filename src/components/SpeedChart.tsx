@@ -39,20 +39,7 @@ const SpeedChart = ({ run }: { run: Run }) => {
 			role='img'
 			aria-label={description}
 		>
-			<p aria-hidden>
-				<span>Raw speed, up to {highest} WPM</span>
-				{mistakes.length > 0 && (
-					<span>
-						<svg className='sample'>
-							<Cross
-								x='50%'
-								y='50%'
-							/>
-						</svg>{" "}
-						Mistake
-					</span>
-				)}
-			</p>
+			<p aria-hidden>Raw speed, up to {highest} WPM</p>
 			<svg
 				className='plot'
 				aria-hidden
@@ -77,6 +64,17 @@ const SpeedChart = ({ run }: { run: Run }) => {
 			</svg>
 			<p aria-hidden>
 				<span>0s</span>
+				{mistakes.length > 0 && (
+					<span>
+						<svg className='sample'>
+							<Cross
+								x='50%'
+								y='50%'
+							/>
+						</svg>{" "}
+						Mistake
+					</span>
+				)}
 				<span>{Math.round(length / 100) / 10}s</span>
 			</p>
 		</div>

@@ -323,6 +323,7 @@ footer p {
 .chart p {
 	display: flex;
 	justify-content: space-between;
+	white-space: nowrap;
 }
 
 .chart svg {
