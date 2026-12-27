@@ -49,8 +49,9 @@ const Passage = ({ words, typed, isWaiting, isLocked }: Props) => {
 		const origin = text.getBoundingClientRect();
 		const rowHeight = parseFloat(getComputedStyle(text).lineHeight);
 		const row = Math.floor((top + height / 2 - origin.top) / rowHeight);
-		cursorRef.current!.style.translate = `${(next?.left ?? right) - origin.left}px ${row * rowHeight}px`;
-		text.style.translate = `0 ${-Math.max(0, row - 1) * rowHeight}px`;
+		const rowsAbove = Math.max(0, row - 1);
+		text.style.translate = `0 ${-rowsAbove * rowHeight}px`;
+		cursorRef.current!.style.translate = `${(next?.left ?? right) - origin.left}px ${(row - rowsAbove) * rowHeight}px`;
 	};
 	useLayoutEffect(placeCursor, [wordAt, letterAt]);
 
@@ -82,12 +83,12 @@ const Passage = ({ words, typed, isWaiting, isLocked }: Props) => {
 						/>{" "}
 					</Fragment>
 				))}
-				<span
-					ref={cursorRef}
-					className={isWaiting ? "cursor waiting" : "cursor"}
-					hidden={isLocked}
-				/>
 			</div>
+			<span
+				ref={cursorRef}
+				className={isWaiting ? "cursor waiting" : "cursor"}
+				hidden={isLocked}
+			/>
 		</div>
 	);
 };
