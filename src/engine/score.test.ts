@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { texts } from "../content/texts.ts";
 import { play } from "./run.ts";
-import { isNewBest, missedKeys, score, shown } from "./score.ts";
+import { beatsBest, isNewBest, missedKeys, score, shown } from "./score.ts";
 import { type } from "./testRuns.ts";
 
 const MINUTE = 60_000;
@@ -113,6 +113,13 @@ describe("a personal best", () => {
 		expect(isNewBest(result, 60)).toBe(false);
 		expect(isNewBest({ ...result, wpm: 60.4 }, 60)).toBe(false);
 	});
+
+	test("is only beaten if there was one", () => {
+		expect(beatsBest(result)).toBe(false);
+		expect(beatsBest(result, 59)).toBe(true);
+		expect(beatsBest(result, 60)).toBe(false);
+		expect(beatsBest({ ...result, accuracy: 79.9 }, 59)).toBe(false);
+	});
 });
 
 describe("missed keys", () => {
@@ -174,5 +181,43 @@ describe("missed keys", () => {
 	test("do not tell capitals and small letters apart", () => {
 		const run = play("To the", MINUTE, type("xo xhe", 0, 1000));
 		expect(missedKeys(run)).toEqual([{ key: "T", count: 2 }]);
+	});
+
+	const missedIn = (words: string, characters: string) => missedKeys(play(words, MINUTE, type(characters, 0, 1000)));
+
+	test("a small letter in place of a capital misses Shift, and stays a mistake", () => {
+		expect(missedIn("The Deploy button at 5:20 PM", "the deploy button at 5:20 pm ")).toEqual([{ key: "Shift", count: 4 }]);
+		expect(score(play("The PM", MINUTE, type("the pm", 0, 1000)))).toMatchObject({ mistakes: 3 });
+		// Corrected, and missed again.
+		expect(missedIn("The", "t<t<T")).toEqual([{ key: "Shift", count: 2 }]);
+		// The letters after a skipped or an extra one are still found.
+		expect(missedIn("Room Table", "rom ttable ")).toEqual([
+			{ key: "Shift", count: 2 },
+			{ key: "O", count: 1 },
+		]);
+	});
+
+	test("a capital in place of a small letter misses no key, as with Caps Lock on", () => {
+		expect(missedIn("the sun", "THE SUN ")).toEqual([]);
+		expect(score(play("the sun", MINUTE, type("THE SUN", 0, 1000)))).toMatchObject({ mistakes: 6 });
+		// With Caps Lock on, Shift gives a small letter.
+		expect(missedIn("The sun", "tHE SUN ")).toEqual([{ key: "Shift", count: 1 }]);
+		// A skipped or another letter still counts.
+		expect(missedIn("the sun", "HE SXN ")).toEqual([
+			{ key: "T", count: 1 },
+			{ key: "U", count: 1 },
+		]);
+	});
+
+	test("another letter in place of a capital misses the key of the letter", () => {
+		expect(missedIn("The", "rhe ")).toEqual([{ key: "T", count: 1 }]);
+		expect(missedIn("Did", "id ")).toEqual([{ key: "D", count: 1 }]);
+	});
+
+	test("a symbol without Shift misses the key of the symbol", () => {
+		expect(missedIn("Marks! Why?", "Marks1 Why/ ")).toEqual([
+			{ key: "!", count: 1 },
+			{ key: "?", count: 1 },
+		]);
 	});
 });

@@ -1,7 +1,7 @@
 import { verdicts } from "../content/verdicts.ts";
 import { randomFrom } from "./random.ts";
 import { elapsed, type Run } from "./run.ts";
-import { isNewBest, isPress, missedKeys, score, shown } from "./score.ts";
+import { beatsBest, isPress, missedKeys, score, shown } from "./score.ts";
 
 export type VerdictCase = keyof typeof verdicts;
 
@@ -52,8 +52,7 @@ function pickCase(run: Run, best?: number): VerdictCase {
 	const [worst, ...others] = missedKeys(run);
 
 	if (presses < FEW_PRESSES) return "hardlyTyped";
-	// The first run ever has no best to beat.
-	if (best && isNewBest(result, best)) return "newBest";
+	if (beatsBest(result, best)) return "newBest";
 	if (worst?.count >= BAD_KEY_MISSES && worst.count >= others.reduce((sum, { count }) => sum + count, 0)) {
 		return "badKey";
 	}
