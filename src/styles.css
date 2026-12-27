@@ -231,9 +231,10 @@ button {
 
 .field {
 	position: absolute;
-	inset: 0;
-	width: 100%;
-	height: 100%;
+	/* Also over the border of the box, which is up to 2px wide when the page is zoomed out to 50%. */
+	inset: -2px;
+	width: calc(100% + 4px);
+	height: calc(100% + 4px);
 	border: 0;
 	font: inherit;
 	opacity: 0;
