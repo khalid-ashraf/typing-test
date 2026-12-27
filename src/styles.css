@@ -276,7 +276,7 @@ footer p {
 	display: grid;
 	grid-template-columns: 100%;
 	align-content: start;
-	gap: 12px;
+	gap: 10px;
 	padding-top: var(--gap);
 	font-size: 16px;
 }
@@ -334,7 +334,8 @@ footer p {
 }
 
 .plot {
-	flex: 1 0 84px;
+	/* Low enough that everything fits on a phone, also when copying fails and the line to copy shows. */
+	flex: 1 0 56px;
 	width: 100%;
 	min-height: 0;
 	border-block: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
@@ -357,14 +358,20 @@ footer p {
 	align-items: center;
 	gap: 8px 12px;
 	color: var(--fg, #f5f5f5);
-	/* The space below, when the results are taller than the window. */
-	padding-bottom: 4px;
+	/* Room for the focus ring, when the results are taller than the window. */
+	padding-bottom: 5px;
 }
 
 /* On a narrow screen, there is always a row for it, or it could appear below the window. */
 .actions p {
 	flex-basis: 100%;
 	min-height: 24px;
+}
+
+/* When the page scrolls to one of these, the focus ring is on the screen too. 1px is for rounding. */
+button,
+.actions input {
+	scroll-margin-block: 5px;
 }
 
 .actions label {
