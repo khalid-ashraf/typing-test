@@ -1,0 +1,334 @@
+/*
+ * The colours and fonts come from the page around the game, if it has any: the portfolio sets
+ * these variables. The values after the comma are for the game on its own.
+ */
+
+:root {
+	color-scheme: dark;
+	-webkit-tap-highlight-color: transparent;
+}
+
+*,
+::before,
+::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+body {
+	background: var(--bg, #000);
+	color: var(--fg, #f5f5f5);
+	font: 18px / 1.5 var(--font-body, system-ui, sans-serif);
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent, #c6f135);
+	outline-offset: 2px;
+}
+
+main {
+	--gap: 16px;
+	--row: 38px;
+	--letters: 22px;
+
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	width: min(100%, 928px);
+	min-height: 100svh;
+	margin-inline: auto;
+	padding: 20px;
+}
+
+header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0 16px;
+}
+
+h1 {
+	font: 600 36px / 1.2 var(--font-heading, system-ui, sans-serif);
+	letter-spacing: -0.045em;
+}
+
+.best,
+.numbers,
+footer p {
+	color: var(--fg-muted, #a3a3a3);
+}
+
+.best,
+.numbers {
+	font-variant-numeric: tabular-nums;
+}
+
+strong {
+	color: var(--fg, #f5f5f5);
+	font-weight: 600;
+}
+
+/* Options */
+
+.options {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 8px 16px;
+	margin-top: var(--gap);
+}
+
+/* Any lighter, and the text of the options is hard to read. */
+.faded {
+	opacity: 0.6;
+}
+
+.choices {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	gap: 8px;
+	width: 100%;
+	border: 0;
+}
+
+legend {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.choices label {
+	position: relative;
+	display: grid;
+	place-items: center;
+	height: 44px;
+	user-select: none;
+}
+
+/* The radio button itself is the box, so it also has the focus ring. */
+.choices input {
+	position: absolute;
+	inset: 0;
+	appearance: none;
+	cursor: pointer;
+}
+
+.choices input,
+button {
+	border: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
+	border-radius: 10px;
+}
+
+.choices span {
+	position: relative;
+	pointer-events: none;
+}
+
+.choices input:checked {
+	border-color: transparent;
+	background: var(--accent, #c6f135);
+}
+
+.choices input:checked + span {
+	color: var(--on-accent, #000);
+	font-weight: 600;
+}
+
+/* Time, speed and accuracy */
+
+.numbers {
+	display: flex;
+	align-items: baseline;
+	gap: 20px;
+	height: 40px;
+	margin-top: var(--gap);
+	line-height: 40px;
+	white-space: nowrap;
+}
+
+.time {
+	/* "9s" takes as much space as "10s", so the speed next to it stays in place. */
+	min-width: 3ch;
+	color: var(--fg, #f5f5f5);
+	font-size: 28px;
+	font-weight: 600;
+}
+
+.caps-lock {
+	margin-left: auto;
+	color: var(--fg, #f5f5f5);
+	font-size: 16px;
+}
+
+/* The text */
+
+.box {
+	position: relative;
+	margin-top: 8px;
+	padding: 16px;
+	border: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
+	border-radius: 16px;
+	background: var(--card, #111);
+}
+
+.rows {
+	height: calc(3 * var(--row));
+	/* Room for the cursor, which is a little to the left of its letter. */
+	margin-inline: -4px;
+	padding-inline: 4px;
+	overflow: clip;
+}
+
+.text {
+	position: relative;
+	color: var(--fg-muted, #a3a3a3);
+	font-size: var(--letters);
+	line-height: var(--row);
+	user-select: none;
+}
+
+/* A row never ends inside a word, not even after a hyphen, unless the word is longer than a row. */
+.word {
+	display: inline-block;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.right {
+	color: var(--fg, #f5f5f5);
+}
+
+.wrong {
+	color: #ff6b6b;
+	text-decoration: underline 2px;
+	text-underline-offset: 4px;
+}
+
+.cursor {
+	position: absolute;
+	top: calc((var(--row) - 1.3em) / 2);
+	left: -2px;
+	width: 2px;
+	height: 1.3em;
+	border-radius: 1px;
+	background: var(--accent, #c6f135);
+}
+
+.unfocused {
+	position: absolute;
+	inset: 0;
+	width: max-content;
+	height: max-content;
+	margin: auto;
+	padding: 6px 16px;
+	border: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
+	border-radius: 10px;
+	background: var(--bg, #000);
+}
+
+.field {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	border: 0;
+	font: inherit;
+	opacity: 0;
+}
+
+/* Below the text */
+
+footer {
+	display: grid;
+	gap: 12px;
+	margin-top: 12px;
+}
+
+footer p {
+	/* The longest message takes two lines, and nothing moves when it comes or goes. */
+	min-height: 3em;
+	font-size: 16px;
+}
+
+button {
+	height: 44px;
+	padding-inline: 20px;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+@media (hover: hover) {
+	.choices input:not(:checked):hover,
+	button:hover {
+		border-color: var(--fg-muted, #a3a3a3);
+	}
+}
+
+@media (min-width: 640px) {
+	main {
+		--gap: 20px;
+		--row: 44px;
+		--letters: 26px;
+
+		padding: 24px;
+	}
+
+	h1 {
+		font-size: 44px;
+	}
+
+	/* The same width with every font, so that nothing moves when the fonts arrive late. */
+	.choices {
+		width: 232px;
+	}
+
+	.choices + .choices {
+		width: 304px;
+	}
+
+	.box {
+		padding: 24px 28px;
+	}
+
+	footer {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+		margin-top: var(--gap);
+	}
+
+	footer p {
+		min-height: 0;
+		font-size: inherit;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.options {
+		transition: opacity 0.2s;
+	}
+
+	.cursor {
+		transition: translate 0.1s ease-out;
+	}
+
+	.text {
+		transition: translate 0.2s ease-out;
+	}
+
+	/* In steps, because a browser redraws a smooth one 60 times a second. */
+	.waiting {
+		animation: blink 1.1s step-end infinite;
+	}
+}
+
+@keyframes blink {
+	50% {
+		opacity: 0;
+	}
+}
