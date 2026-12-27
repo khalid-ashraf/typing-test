@@ -252,6 +252,7 @@ footer p {
 	/* The longest message takes two lines, and nothing moves when it comes or goes. */
 	min-height: 3em;
 	font-size: 16px;
+	text-wrap: pretty;
 }
 
 button {
