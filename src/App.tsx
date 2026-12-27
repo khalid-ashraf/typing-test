@@ -165,7 +165,7 @@ const App = () => {
 				{!isFinished && round.seconds > 0 && <p>{round.wpm} WPM</p>}
 				{result && <strong>{result.wpm} WPM</strong>}
 				{result && <strong>{result.accuracy}% accuracy</strong>}
-				{hasCapsLock && <p className='caps-lock'>Caps Lock is on.</p>}
+				{hasCapsLock && !isFinished && <p className='caps-lock'>Caps Lock is on.</p>}
 			</div>
 
 			<div className='box'>
@@ -173,7 +173,7 @@ const App = () => {
 					key={round.id} // A new one for each round, so that nothing glides back to the start
 					words={run.words}
 					typed={run.typed}
-					isWaiting={hasFocus && !isRunning}
+					isWaiting={hasFocus && run.keys.length === 0}
 					isLocked={isFinished}
 				/>
 				{!hasFocus && !isFinished && <p className='unfocused'>Click here to type.</p>}

@@ -43,14 +43,13 @@ main {
 
 header {
 	display: flex;
-	flex-wrap: wrap;
 	align-items: baseline;
 	justify-content: space-between;
-	gap: 0 16px;
+	white-space: nowrap;
 }
 
 h1 {
-	font: 600 36px / 1.2 var(--font-heading, system-ui, sans-serif);
+	font: 600 34px / 1.2 var(--font-heading, system-ui, sans-serif);
 	letter-spacing: -0.045em;
 }
 
@@ -143,7 +142,7 @@ button {
 .numbers {
 	display: flex;
 	align-items: baseline;
-	gap: 20px;
+	gap: var(--gap);
 	height: 40px;
 	margin-top: var(--gap);
 	line-height: 40px;
