@@ -75,8 +75,11 @@ const App = () => {
 	const isRunning = run.keys.length > 0 && !result;
 	const hasClock = options.seconds !== NO_CLOCK;
 	const hasFocus = focused === "text";
-	/** While typing in a low window, there is only room for the text, the numbers and Restart. */
-	const isLow = area.isLow && focused !== undefined;
+	/**
+	 * While typing, the game stays in the part of the page above an on-screen keyboard. In a low one,
+	 * there is only room for the text, the numbers and Restart.
+	 */
+	const layout = focused && (area.isLow ? "low" : "typing");
 	const lastWord = run.words.length - 1;
 	const mustFixLastWord = !result && (run.typed[lastWord]?.length ?? 0) >= run.words[lastWord].length;
 	const best = bests[bestKey(options)];
@@ -191,7 +194,7 @@ const App = () => {
 
 	return (
 		<main
-			className={isLow ? "low" : undefined}
+			className={layout}
 			style={{ "--visible-top": `${area.top}px`, "--visible-height": `${area.height}px` } as CSSProperties}
 			onFocus={handleFocus}
 			onBlur={handleBlur}
@@ -278,9 +281,6 @@ const App = () => {
 						<footer>
 							{/* Tells screen readers what changed. */}
 							<p role='status'>{message()}</p>
-							<button
-								ref={restartRef}
-								type='button'
 							{/* Nobody sees this one. On its own, it is not told again when the message changes. */}
 							<div
 								role='status'
@@ -288,6 +288,9 @@ const App = () => {
 							>
 								{isRunning && "Run started."}
 							</div>
+							<button
+								ref={restartRef}
+								type='button'
 								onMouseDown={(e) => e.preventDefault()} // Leaves the focus on the text
 								onClick={restartAndFocus}
 							>

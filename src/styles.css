@@ -46,6 +46,15 @@ main {
 }
 
 /*
+ * While typing in a window with room for everything. An on-screen keyboard may cover a part of the
+ * page, which 100svh does not know.
+ */
+.typing {
+	min-height: min(100svh, var(--visible-height));
+	margin-top: var(--visible-top);
+}
+
+/*
  * While typing in a window that is too low for everything, such as above an on-screen keyboard. The
  * heading and the options are out of sight, but Tab and screen readers still reach them. The game
  * fills the part of the page that can be seen, so that nothing has to scroll.
@@ -53,7 +62,8 @@ main {
 .low {
 	position: fixed;
 	inset: var(--visible-top) 0 auto;
-	height: var(--visible-height);
+	/* Zooming in leaves tiny fractions, which must not cost a row of the text. */
+	height: round(var(--visible-height), 1px);
 	min-height: 0;
 	padding-block: 8px;
 	container-type: size;
@@ -700,6 +710,7 @@ button {
 
 	.choices input:checked,
 	.choices input:checked + span {
+		outline-color: Highlight;
 		background: Highlight;
 		color: HighlightText;
 		forced-color-adjust: none;
@@ -710,7 +721,6 @@ button {
 	from {
 		opacity: 0;
 		translate: 0 12px;
-		outline-color: Highlight;
 	}
 }
 

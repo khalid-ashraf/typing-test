@@ -11,8 +11,8 @@ function readArea() {
 	// Only this says which part of the page can still be seen. Zooming in with two fingers makes
 	// that part smaller too, but the layout must not follow it.
 	const { height, scale, offsetTop } = window.visualViewport ?? { height: window.innerHeight, scale: 1, offsetTop: 0 };
-	const visible = Math.round(height * scale);
-	return { height: visible, top: scale === 1 ? offsetTop : 0, isLow: visible < fullHeight() };
+	const visible = height * scale;
+	return { height: visible, top: scale === 1 ? offsetTop : 0, isLow: Math.round(visible) < fullHeight() };
 }
 
 /** The part of the page that is not under an on-screen keyboard, in pixels. */
