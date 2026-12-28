@@ -84,6 +84,9 @@ const Replay = ({ result: { run, wpm, accuracy }, message, isOver, onOver, onBac
 				<button
 					ref={backRef}
 					type='button'
+					// Leaves the focus on the options. Without it there, a low window changes its layout, and
+					// the button would move away before the click.
+					onMouseDown={(e) => e.preventDefault()}
 					onClick={onBack}
 				>
 					Back to results
