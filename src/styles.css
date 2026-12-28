@@ -356,8 +356,9 @@ footer p {
 	gap: 8px;
 }
 
-.controls span {
-	padding-inline: 16px;
+/* Its label is wider when it is on, but Restart must stay in place. */
+.controls .choice {
+	min-width: 162px;
 	white-space: nowrap;
 }
 
