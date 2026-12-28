@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { typeNames } from "../content/texts.ts";
 import { missedKeys } from "../engine/score.ts";
@@ -9,7 +9,13 @@ import SpeedChart from "./SpeedChart.tsx";
 import Stat from "./Stat.tsx";
 import { useInputPause } from "./useInputPause.ts";
 
-type Props = { result: Result; options: Options; onAgain: () => void };
+type Props = {
+	result: Result;
+	options: Options;
+	onAgain: () => void;
+	replayRef: RefObject<HTMLButtonElement | null>;
+	onReplay: () => void;
+};
 
 const focusAndSelect = (field: HTMLInputElement | null) => {
 	if (!field) return; // The visitor left the results before the clipboard answered
@@ -19,7 +25,7 @@ const focusAndSelect = (field: HTMLInputElement | null) => {
 };
 
 /** Everything on the results screen below the summary. */
-const Results = ({ result, options, onAgain }: Props) => {
+const Results = ({ result, options, onAgain, replayRef, onReplay }: Props) => {
 	const [copy, setCopy] = useState<"none" | "done" | "failed">("none");
 	const againRef = useRef<HTMLButtonElement>(null);
 	const messageRef = useRef<HTMLParagraphElement>(null);
@@ -85,6 +91,13 @@ const Results = ({ result, options, onAgain }: Props) => {
 					Appeal: try again
 				</button>
 				<button
+					ref={replayRef}
+					type='button'
+					onClick={onReplay}
+				>
+					See the evidence
+				</button>
+				<button
 					type='button'
 					onClick={copyLine}
 				>
@@ -92,7 +105,7 @@ const Results = ({ result, options, onAgain }: Props) => {
 				</button>
 				{copy === "failed" ? (
 					<label>
-						Copy it by hand:
+						<span>Copy it by hand:</span>
 						<input
 							ref={lineRef}
 							type='text'

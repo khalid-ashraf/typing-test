@@ -10,6 +10,10 @@
 	touch-action: manipulation;
 }
 
+[hidden] {
+	display: none !important;
+}
+
 *,
 ::before,
 ::after {
@@ -70,7 +74,8 @@ main {
 }
 
 .low > header,
-.low > .options {
+.low > .options,
+.low .controls .choice {
 	position: absolute;
 	clip-path: inset(50%);
 }
@@ -144,7 +149,7 @@ legend,
 	clip-path: inset(50%);
 }
 
-.choices label {
+.choice {
 	position: relative;
 	display: grid;
 	place-items: center;
@@ -153,30 +158,30 @@ legend,
 }
 
 /* The radio button itself is the box, so it also has the focus ring. */
-.choices input {
+.choice input {
 	position: absolute;
 	inset: 0;
 	appearance: none;
 	cursor: pointer;
 }
 
-.choices input,
+.choice input,
 button {
 	border: 1px solid var(--border-strong, rgb(255 255 255 / 14%));
 	border-radius: 10px;
 }
 
-.choices span {
+.choice span {
 	position: relative;
 	pointer-events: none;
 }
 
-.choices input:checked {
+.choice input:checked {
 	border-color: transparent;
 	background: var(--accent, #c6f135);
 }
 
-.choices input:checked + span {
+.choice input:checked + span {
 	color: var(--on-accent, #000);
 	font-weight: 600;
 }
@@ -214,15 +219,20 @@ button {
 	min-width: 4.5ch;
 }
 
-.caps-lock {
+/* In two rows, if there is not enough room next to the speed. */
+.caps-lock,
+.accuracy {
 	align-self: last baseline;
-	/* 6px, so that the last row is as high as the speed. */
-	margin: 0 0 6px auto;
+	/* So that the last row is as high as the speed. */
+	margin-bottom: 6px;
+	line-height: 20px;
+	white-space: normal;
+}
+
+.caps-lock {
+	margin-left: auto;
 	color: var(--fg, #f5f5f5);
 	font-size: 16px;
-	line-height: 20px;
-	/* In two rows, if there is not enough room next to the speed. */
-	white-space: normal;
 }
 
 /* The text */
@@ -250,6 +260,24 @@ button {
 	font-size: var(--letters);
 	line-height: var(--row);
 	user-select: none;
+}
+
+/* Behind the letters, in the text itself, so that it moves with the rows. */
+.ghost {
+	position: absolute;
+	z-index: -1;
+	top: calc((var(--row) - 1.3em) / 2);
+	left: -2px;
+	width: 2px;
+	height: 1.3em;
+	border-radius: 1px;
+	background: var(--fg, #f5f5f5);
+	opacity: 0.45;
+}
+
+/* It still moves, so that it is in the right place when it shows again. */
+.covered {
+	visibility: hidden;
 }
 
 /* A row never ends inside a word, not even after a hyphen, unless the word is longer than a row. */
@@ -318,6 +346,19 @@ footer p {
 	min-height: 3em;
 	font-size: 16px;
 	text-wrap: pretty;
+}
+
+/* Restart, and the switch for the race if there is one. */
+.controls {
+	display: grid;
+	grid-auto-flow: column;
+	grid-auto-columns: 1fr;
+	gap: 8px;
+}
+
+.controls span {
+	padding-inline: 16px;
+	white-space: nowrap;
 }
 
 /* The results */
@@ -412,16 +453,17 @@ footer p {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
-	gap: 8px 12px;
+	gap: 8px;
 	color: var(--fg, #f5f5f5);
 	/* Room for the focus ring, when the results are taller than the window. */
 	padding-bottom: 5px;
 }
 
-/* On a narrow screen, there is always a row for it, or it could appear below the window. */
-.actions p {
-	flex-basis: 100%;
-	min-height: 24px;
+/* On a phone, two buttons are in the first row, and there is room for this next to the third one. */
+.actions p,
+.actions label {
+	flex: 1 0 180px;
+	min-width: 0;
 }
 
 /* When the page scrolls to one of these, the focus ring is on the screen too. 1px is for rounding. */
@@ -432,11 +474,15 @@ button,
 
 .actions label {
 	display: flex;
-	flex: 1 0 280px;
 	align-items: center;
-	min-width: 0;
-	gap: 12px;
-	white-space: nowrap;
+	gap: 8px;
+	line-height: 1.25;
+}
+
+/* In two rows, which leaves more room for the line. */
+.actions span {
+	flex: none;
+	width: 4.5em;
 }
 
 .actions input {
@@ -457,11 +503,20 @@ button {
 	background: none;
 	color: inherit;
 	font: inherit;
+	white-space: nowrap;
 	cursor: pointer;
 }
 
+.actions button {
+	padding-inline: 12px;
+}
+
+.actions button:not(:last-of-type) {
+	flex: 1 0 auto;
+}
+
 @media (hover: hover) {
-	.choices input:not(:checked):hover,
+	.choice input:not(:checked):hover,
 	button:hover {
 		border-color: var(--fg-muted, #a3a3a3);
 	}
@@ -522,6 +577,11 @@ button {
 		font-size: inherit;
 	}
 
+	/* Next to the switch, a message can take two lines. They are not higher than the buttons. */
+	footer:has(.choice) p {
+		line-height: 22px;
+	}
+
 	/* The chart is next to the numbers and the missed keys, and takes the height that is left. */
 	.results {
 		grid-template: auto auto auto 1fr auto / 320px 1fr;
@@ -563,20 +623,51 @@ button {
 	.actions {
 		grid-area: 5 / 1 / 6 / -1;
 		flex-wrap: nowrap;
+		gap: 12px;
 		margin-top: 4px;
 		padding-bottom: 0;
 	}
 
-	.actions p {
-		flex-basis: auto;
+	.actions button,
+	.actions button:not(:last-of-type) {
+		flex: none;
+		padding-inline: 20px;
+	}
+
+	.actions p,
+	.actions label {
+		flex-basis: 0;
 	}
 
 	.actions label {
-		flex: 1;
+		gap: 12px;
+	}
+
+	.actions span {
+		width: auto;
+	}
+
+	.controls {
+		grid-auto-columns: auto;
 	}
 
 	.plot {
 		flex-basis: 48px;
+	}
+}
+
+/* The line to copy has no room next to three buttons yet, so it is below them. That moves nothing. */
+@media (min-width: 640px) and (max-width: 899px) {
+	.actions {
+		position: relative;
+		margin-bottom: 12px;
+	}
+
+	.actions label {
+		position: absolute;
+		inset: calc(100% + 8px) 0 auto;
+		/* Room for the focus ring. */
+		padding-bottom: 5px;
 	}
 }
 
@@ -645,11 +736,13 @@ button {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-	.options {
+	.options,
+	.controls .choice {
 		transition: opacity 0.2s;
 	}
 
-	.cursor {
+	.cursor,
+	.ghost {
 		transition: translate 0.1s ease-out;
 	}
 
@@ -690,6 +783,11 @@ button {
 	.actions {
 		animation-delay: 0.25s;
 	}
+
+	/* After a replay, they are just there. */
+	.seen * {
+		animation: none;
+	}
 }
 
 /* Windows contrast themes leave the colours of a drawing alone, and lime is hard to see on white. */
@@ -708,8 +806,24 @@ button {
 		background: CanvasText;
 	}
 
-	.choices input:checked,
-	.choices input:checked + span {
+	/* Or the browser paints a background behind the letters, which covers the ghost. */
+	.text {
+		forced-color-adjust: none;
+	}
+
+	.text * {
+		color: CanvasText;
+	}
+
+	/* Its shape is different from the cursor too. */
+	.ghost {
+		border-left: 2px dotted CanvasText;
+		background: none;
+		opacity: 1;
+	}
+
+	.choice input:checked,
+	.choice input:checked + span {
 		outline-color: Highlight;
 		background: Highlight;
 		color: HighlightText;

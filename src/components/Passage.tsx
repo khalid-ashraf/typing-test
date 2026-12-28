@@ -1,5 +1,7 @@
-import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { letterAt, type Move, placeOf } from "../engine/replay.ts";
 import type { Run } from "../engine/run.ts";
+import { useTimeline } from "./useTimeline.ts";
 
 type WordProps = { word: string; written?: string; isPassed: boolean };
 
@@ -25,20 +27,53 @@ const Word = memo(({ word, written = "", isPassed }: WordProps) => (
 type Props = Pick<Run, "words" | "typed"> & {
 	/** Whether the cursor blinks, to show that the text waits for the first letter. */
 	isWaiting: boolean;
+	/** The best run, to race against. */
+	ghost?: readonly Move[];
+	/** When the first letter was typed. Without it, the ghost waits out of sight. */
+	start?: number;
 };
+
+/**
+ * Where a letter is: how far from the left of the text, and in which row. After the last letter of a
+ * word, that is right behind it.
+ */
+function spotOf(text: HTMLElement, word: number, letter: number) {
+	const letters = text.children[word].children;
+	const next = letters[letter]?.getBoundingClientRect();
+	const { top, height, right } = next ?? letters[letters.length - 1].getBoundingClientRect();
+	const origin = text.getBoundingClientRect();
+	const rowHeight = parseFloat(getComputedStyle(text).lineHeight);
+	return {
+		left: (next?.left ?? right) - origin.left,
+		row: Math.floor((top + height / 2 - origin.top) / rowHeight),
+		rowHeight,
+	};
+}
 
 /**
  * Three rows of the text, or fewer in a very low window, with the cursor on the letter to type next.
  * Screen readers get the text as one paragraph instead.
  * Not in memo(): in this version of React, useEffectEvent then keeps using the first render.
  */
-const Passage = ({ words, typed, isWaiting }: Props) => {
+const Passage = ({ words, typed, isWaiting, ghost, start }: Props) => {
 	const rowsRef = useRef<HTMLDivElement>(null);
 	const textRef = useRef<HTMLDivElement>(null);
 	const cursorRef = useRef<HTMLSpanElement>(null);
+	const ghostRef = useRef<HTMLSpanElement>(null);
+	const ghostRow = useRef(0);
+	const [ghostPlace, setGhostPlace] = useState<number>();
 
 	const wordAt = typed.length - 1;
-	const letterAt = typed[wordAt].length;
+	const typedLetters = typed[wordAt].length;
+
+	useTimeline(ghost && start, (time) => {
+		const next = ghost!.findIndex((move) => move.time > time);
+		setGhostPlace(ghost!.at(next < 0 ? -1 : next - 1)!.place);
+		return ghost![next]?.time ?? Infinity;
+	});
+	const showsGhost = ghost && start !== undefined && ghostPlace !== undefined;
+	/** On the letter to type next, only the cursor shows. In a shorter text, the ghost waits at the end. */
+	const isCovered = showsGhost && Math.min(ghostPlace, words.join(" ").length) === placeOf({ words, typed });
 
 	/**
 	 * Puts the cursor before the next letter, and the row of that letter in the middle, unless it is
@@ -46,22 +81,32 @@ const Passage = ({ words, typed, isWaiting }: Props) => {
 	 */
 	const placeCursor = () => {
 		const text = textRef.current!;
-		const letters = text.children[wordAt].children;
-		const next = letters[letterAt]?.getBoundingClientRect();
-		// At the end of a word, the cursor is after its last letter.
-		const { top, height, right } = next ?? letters[letters.length - 1].getBoundingClientRect();
-		const origin = text.getBoundingClientRect();
-		const rowHeight = parseFloat(getComputedStyle(text).lineHeight);
-		const row = Math.floor((top + height / 2 - origin.top) / rowHeight);
+		const { left, row, rowHeight } = spotOf(text, wordAt, typedLetters);
 		const hasMiddle = rowsRef.current!.clientHeight > 2.5 * rowHeight;
 		const rowsAbove = hasMiddle ? Math.max(0, row - 1) : row;
 		text.style.translate = `0 ${-rowsAbove * rowHeight}px`;
-		cursorRef.current!.style.translate = `${(next?.left ?? right) - origin.left}px ${(row - rowsAbove) * rowHeight}px`;
+		cursorRef.current!.style.translate = `${left}px ${(row - rowsAbove) * rowHeight}px`;
 	};
-	useLayoutEffect(placeCursor, [wordAt, letterAt]);
+	useLayoutEffect(placeCursor, [wordAt, typedLetters]);
+
+	const placeGhost = () => {
+		const mark = ghostRef.current;
+		if (!mark || ghostPlace === undefined) return;
+		const { word, letter } = letterAt(words, ghostPlace);
+		const { left, row, rowHeight } = spotOf(textRef.current!, word, letter);
+		// Within a row it glides like the cursor. To another row it jumps, and never slides across the text.
+		mark.style.transition = row === ghostRow.current ? "" : "none";
+		mark.style.translate = `${left}px ${row * rowHeight}px`;
+		ghostRow.current = row;
+	};
+	// Extra letters move the ones after them, and with them the ghost.
+	useLayoutEffect(placeGhost, [words, typed, ghostPlace, showsGhost]);
 
 	// The letters also move when the window or the number of rows changes, and when the fonts arrive.
-	const placeAgain = useEffectEvent(placeCursor);
+	const placeAgain = useEffectEvent(() => {
+		placeCursor();
+		placeGhost();
+	});
 	useEffect(() => {
 		const place = () => placeAgain();
 		const resizes = new ResizeObserver(place);
@@ -95,6 +140,13 @@ const Passage = ({ words, typed, isWaiting }: Props) => {
 							/>{" "}
 						</Fragment>
 					))}
+					{/* In the text, so that it moves with the rows. */}
+					{showsGhost && (
+						<span
+							ref={ghostRef}
+							className={isCovered ? "ghost covered" : "ghost"}
+						/>
+					)}
 				</div>
 				<span
 					ref={cursorRef}
