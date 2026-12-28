@@ -181,11 +181,11 @@ const App = () => {
 	const checkCapsLock = (e: KeyboardEvent | MouseEvent) =>
 		setHasCapsLock(e.getModifierState("CapsLock"));
 
-	/** Below the text. "Run started." is only for screen readers, which cannot see that the clock runs. */
+	/** Below the text. */
 	const message = () => {
 		if (wasCancelled) return "You left, so the run is cancelled. Case adjourned.";
 		if (mustFixLastWord) return "Fix the last word, or press Space to finish.";
-		if (isRunning) return <span className='for-readers'>Run started.</span>;
+		if (isRunning) return "";
 		return hasClock ? "Start typing. The clock waits for you." : "Start typing. There is no clock.";
 	};
 
@@ -281,6 +281,13 @@ const App = () => {
 							<button
 								ref={restartRef}
 								type='button'
+							{/* Nobody sees this one. On its own, it is not told again when the message changes. */}
+							<div
+								role='status'
+								className='for-readers'
+							>
+								{isRunning && "Run started."}
+							</div>
 								onMouseDown={(e) => e.preventDefault()} // Leaves the focus on the text
 								onClick={restartAndFocus}
 							>
