@@ -28,17 +28,22 @@ type Props = Pick<Run, "words" | "typed"> & {
 };
 
 /**
- * Three rows of the text, with the cursor on the letter to type next.
+ * Three rows of the text, or fewer in a very low window, with the cursor on the letter to type next.
+ * Screen readers get the text as one paragraph instead.
  * Not in memo(): in this version of React, useEffectEvent then keeps using the first render.
  */
 const Passage = ({ words, typed, isWaiting }: Props) => {
+	const rowsRef = useRef<HTMLDivElement>(null);
 	const textRef = useRef<HTMLDivElement>(null);
 	const cursorRef = useRef<HTMLSpanElement>(null);
 
 	const wordAt = typed.length - 1;
 	const letterAt = typed[wordAt].length;
 
-	/** Puts the cursor before the next letter, and the row of that letter in the middle, unless it is the first. */
+	/**
+	 * Puts the cursor before the next letter, and the row of that letter in the middle, unless it is
+	 * the first. Without a middle, it is at the top, because the rows to come matter more.
+	 */
 	const placeCursor = () => {
 		const text = textRef.current!;
 		const letters = text.children[wordAt].children;
@@ -48,18 +53,20 @@ const Passage = ({ words, typed, isWaiting }: Props) => {
 		const origin = text.getBoundingClientRect();
 		const rowHeight = parseFloat(getComputedStyle(text).lineHeight);
 		const row = Math.floor((top + height / 2 - origin.top) / rowHeight);
-		const rowsAbove = Math.max(0, row - 1);
+		const hasMiddle = rowsRef.current!.clientHeight > 2.5 * rowHeight;
+		const rowsAbove = hasMiddle ? Math.max(0, row - 1) : row;
 		text.style.translate = `0 ${-rowsAbove * rowHeight}px`;
 		cursorRef.current!.style.translate = `${(next?.left ?? right) - origin.left}px ${(row - rowsAbove) * rowHeight}px`;
 	};
 	useLayoutEffect(placeCursor, [wordAt, letterAt]);
 
-	// The letters also move when the window changes, and when the fonts arrive.
+	// The letters also move when the window or the number of rows changes, and when the fonts arrive.
 	const placeAgain = useEffectEvent(placeCursor);
 	useEffect(() => {
 		const place = () => placeAgain();
 		const resizes = new ResizeObserver(place);
 		resizes.observe(textRef.current!);
+		resizes.observe(rowsRef.current!);
 		document.fonts.addEventListener("loadingdone", place);
 		return () => {
 			resizes.disconnect();
@@ -68,26 +75,33 @@ const Passage = ({ words, typed, isWaiting }: Props) => {
 	}, []);
 
 	return (
-		<div className='rows'>
+		<>
+			<p className='for-readers'>{words.join(" ")}</p>
 			<div
-				ref={textRef}
-				className='text'
+				ref={rowsRef}
+				className='rows'
+				aria-hidden
 			>
-				{words.map((word, i) => (
-					<Fragment key={i}>
-						<Word
-							word={word}
-							written={typed[i]}
-							isPassed={i < wordAt}
-						/>{" "}
-					</Fragment>
-				))}
+				<div
+					ref={textRef}
+					className='text'
+				>
+					{words.map((word, i) => (
+						<Fragment key={i}>
+							<Word
+								word={word}
+								written={typed[i]}
+								isPassed={i < wordAt}
+							/>{" "}
+						</Fragment>
+					))}
+				</div>
+				<span
+					ref={cursorRef}
+					className={isWaiting ? "cursor waiting" : "cursor"}
+				/>
 			</div>
-			<span
-				ref={cursorRef}
-				className={isWaiting ? "cursor waiting" : "cursor"}
-			/>
-		</div>
+		</>
 	);
 };
 

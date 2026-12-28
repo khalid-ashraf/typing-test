@@ -17,8 +17,9 @@ const SpeedChart = ({ run }: { run: Run }) => {
 	const mistakes = mistakePoints(run, points);
 	const length = points[points.length - 1].time;
 	const speeds = points.map(({ raw }) => Math.round(raw));
-	const highest = Math.max(...speeds);
-	const top = Math.max(...points.map(({ raw }) => raw));
+	// Not Math.max(...): a run without a clock can have more points than a function takes.
+	const top = points.reduce((highest, { raw }) => Math.max(highest, raw), 0);
+	const highest = Math.round(top);
 
 	/** In percent of the chart, from its top left. */
 	const placeOf = ({ time, raw }: Point) => ({

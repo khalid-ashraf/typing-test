@@ -1,4 +1,5 @@
 type Props<Value> = {
+	className?: string;
 	/** What the choice is about, for screen readers. */
 	name: string;
 	values: readonly Value[];
@@ -13,8 +14,8 @@ type Props<Value> = {
 const isByMouse = (click: Event) => (click as UIEvent).detail > 0;
 
 /** A row of radio buttons that look like buttons. */
-const Choices = <Value extends string | number>({ name, values, chosen, labelOf, onChoose, onClicked }: Props<Value>) => (
-	<fieldset className='choices'>
+const Choices = <Value extends string | number>({ className, name, values, chosen, labelOf, onChoose, onClicked }: Props<Value>) => (
+	<fieldset className={className ? `choices ${className}` : "choices"}>
 		<legend>{name}</legend>
 		{values.map((value) => (
 			<label key={value}>

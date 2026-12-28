@@ -1,19 +1,34 @@
-import { type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type FocusEvent, type KeyboardEvent, type MouseEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import Choices from "./components/Choices.tsx";
 import Passage from "./components/Passage.tsx";
 import Results from "./components/Results.tsx";
 import Summary from "./components/Summary.tsx";
 import TypingField from "./components/TypingField.tsx";
+import { useVisibleArea } from "./components/useVisibleArea.ts";
 import { texts, typeNames } from "./content/texts.ts";
 import { elapsed, isOver, type KeyPress, newRun, pressKey, type Run } from "./engine/run.ts";
 import { beatsBest, isNewBest, score, shown } from "./engine/score.ts";
-import { lengthFor, pickTexts } from "./engine/text.ts";
+import { lengthFor, pickTexts, pickWords } from "./engine/text.ts";
 import { judge } from "./engine/verdict.ts";
 import type { Result } from "./result.ts";
-import { bestKey, type Options, readBests, readOptions, saveBest, saveOptions, textTypes, times } from "./storage.ts";
+import {
+	bestKey,
+	NO_CLOCK,
+	type Options,
+	readBests,
+	readOptions,
+	saveBest,
+	saveOptions,
+	textTypes,
+	timeName,
+	times,
+} from "./storage.ts";
 
 const newSeed = () => Math.floor(Math.random() * 2 ** 32);
+
+/** How many words a run without a clock has at least. The last line brings a few more, but never cuts off. */
+const wordsFor = (type: Options["type"]) => (type === "plain" ? 25 : 20);
 
 interface Round {
 	id: number;
@@ -28,8 +43,11 @@ interface Round {
 }
 
 function newRound({ seconds, type }: Options, previous?: Round): Round {
-	const limit = seconds * 1000;
-	const picked = pickTexts(texts[type], lengthFor(limit), newSeed(), previous?.first);
+	const limit = seconds === NO_CLOCK ? Infinity : seconds * 1000;
+	const picked =
+		seconds === NO_CLOCK
+			? pickWords(texts[type], wordsFor(type), newSeed(), previous?.first)
+			: pickTexts(texts[type], lengthFor(limit), newSeed(), previous?.first);
 	return {
 		id: (previous?.id ?? 0) + 1,
 		first: picked[0],
@@ -39,23 +57,35 @@ function newRound({ seconds, type }: Options, previous?: Round): Round {
 	};
 }
 
+/** Whether the visitor uses a finger most of the time. The keyboard on the screen then opens only after a tap. */
+const isTouch = () => matchMedia("(pointer: coarse)").matches;
+
 const App = () => {
 	const [options, setOptions] = useState(readOptions);
 	const [bests, setBests] = useState(readBests);
 	const [round, setRound] = useState(() => newRound(options));
 	const [wasCancelled, setWasCancelled] = useState(false);
-	const [hasFocus, setHasFocus] = useState(false);
+	const [focused, setFocused] = useState<"text" | "restart">();
 	const [hasCapsLock, setHasCapsLock] = useState(false);
 	const fieldRef = useRef<HTMLInputElement>(null);
 	const restartRef = useRef<HTMLButtonElement>(null);
+	const area = useVisibleArea();
 
 	const { run, result } = round;
 	const isRunning = run.keys.length > 0 && !result;
+	const hasClock = options.seconds !== NO_CLOCK;
+	const hasFocus = focused === "text";
+	/** While typing in a low window, there is only room for the text, the numbers and Restart. */
+	const isLow = area.isLow && focused !== undefined;
+	const lastWord = run.words.length - 1;
+	const mustFixLastWord = !result && (run.typed[lastWord]?.length ?? 0) >= run.words[lastWord].length;
 	const best = bests[bestKey(options)];
 
 	/** The results screen has no text. */
 	const focusText = () => fieldRef.current?.focus({ preventScroll: true });
-	useLayoutEffect(focusText, []);
+	useLayoutEffect(() => {
+		if (!isTouch()) focusText();
+	}, []);
 
 	/** At once, so that the text is there to get the focus, also after the results. */
 	const restart = (nextOptions = options) =>
@@ -93,7 +123,7 @@ const App = () => {
 		// At once, so that no key can come in between and end the run a second time.
 		flushSync(() => {
 			setRound({ ...round, run: finishedRun, result: finished });
-			setHasFocus(false); // The text goes away without a blur event
+			setFocused(undefined); // The text goes away without a blur event
 			if (finished.best > 0) setBests({ ...bests, [key]: finished.best });
 		});
 	};
@@ -116,9 +146,16 @@ const App = () => {
 		}
 	};
 
+	const partOf = (target: EventTarget | null) => {
+		if (!target) return undefined;
+		return target === fieldRef.current ? "text" : target === restartRef.current ? "restart" : undefined;
+	};
+	const handleFocus = ({ target }: FocusEvent) => setFocused(partOf(target));
 	/** Moving between the text and Restart is not leaving. */
 	const handleBlur = ({ relatedTarget, timeStamp }: FocusEvent) => {
-		if (relatedTarget !== fieldRef.current && relatedTarget !== restartRef.current) leave(timeStamp);
+		const next = partOf(relatedTarget);
+		setFocused(next);
+		if (!next) leave(timeStamp);
 	};
 
 	// Phones do not always take the focus away when another app or tab opens.
@@ -132,7 +169,7 @@ const App = () => {
 	const nextSecond = useEffectEvent(() => {
 		// Not a count of the calls: they come late when the computer is busy or was asleep.
 		const seconds = Math.floor(elapsed(run, performance.now()) / 1000);
-		if (seconds >= options.seconds) finish(run);
+		if (isOver(run, performance.now())) finish(run);
 		else setRound({ ...round, seconds, wpm: shown(score(run, run.keys[0].time + seconds * 1000)).wpm });
 	});
 	useEffect(() => {
@@ -144,8 +181,19 @@ const App = () => {
 	const checkCapsLock = (e: KeyboardEvent | MouseEvent) =>
 		setHasCapsLock(e.getModifierState("CapsLock"));
 
+	/** Below the text. "Run started." is only for screen readers, which cannot see that the clock runs. */
+	const message = () => {
+		if (wasCancelled) return "You left, so the run is cancelled. Case adjourned.";
+		if (mustFixLastWord) return "Fix the last word, or press Space to finish.";
+		if (isRunning) return <span className='for-readers'>Run started.</span>;
+		return hasClock ? "Start typing. The clock waits for you." : "Start typing. There is no clock.";
+	};
+
 	return (
 		<main
+			className={isLow ? "low" : undefined}
+			style={{ "--visible-top": `${area.top}px`, "--visible-height": `${area.height}px` } as CSSProperties}
+			onFocus={handleFocus}
 			onBlur={handleBlur}
 			onKeyDown={checkCapsLock}
 			onKeyUp={checkCapsLock}
@@ -163,10 +211,11 @@ const App = () => {
 
 			<div className={isRunning ? "options faded" : "options"}>
 				<Choices
+					className='time-choices'
 					name='Time'
 					values={times}
 					chosen={options.seconds}
-					labelOf={(seconds) => `${seconds}s`}
+					labelOf={timeName}
 					onChoose={(seconds) => choose({ seconds })}
 					onClicked={focusText}
 				/>
@@ -191,7 +240,13 @@ const App = () => {
 				) : (
 					<>
 						<div className='numbers'>
-							<p className='time'>{options.seconds - round.seconds}s</p>
+							{hasClock ? (
+								<p className='time'>{options.seconds - round.seconds}s</p>
+							) : (
+								<p className='time words-done'>
+									{run.typed.length - 1}/{run.words.length}
+								</p>
+							)}
 							{/* In the first second, the speed jumps around too much to show. */}
 							{round.seconds > 0 && <p>{round.wpm} WPM</p>}
 							{hasCapsLock && <p className='caps-lock'>Caps Lock is on.</p>}
@@ -204,21 +259,25 @@ const App = () => {
 								typed={run.typed}
 								isWaiting={hasFocus && run.keys.length === 0}
 							/>
-							{!hasFocus && <p className='unfocused'>Click here to type.</p>}
+							{/* Screen readers get the name of the field instead. */}
+							{!hasFocus && (
+								<p
+									className='unfocused'
+									aria-hidden
+								>
+									{isTouch() ? "Tap here, then type." : "Click here to type."}
+								</p>
+							)}
 							<TypingField
 								fieldRef={fieldRef}
 								run={run}
 								onKeys={handleKeys}
-								onFocusChange={setHasFocus}
 							/>
 						</div>
 
 						<footer>
-							<p>
-								{wasCancelled
-									? "You left, so the run is cancelled. Case adjourned."
-									: run.keys.length === 0 && "Start typing. The clock waits for you."}
-							</p>
+							{/* Tells screen readers what changed. */}
+							<p role='status'>{message()}</p>
 							<button
 								ref={restartRef}
 								type='button'

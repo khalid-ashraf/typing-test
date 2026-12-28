@@ -1,17 +1,18 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { typeNames } from "../content/texts.ts";
 import { missedKeys } from "../engine/score.ts";
 import { keyName } from "../engine/verdict.ts";
 import type { Result } from "../result.ts";
-import type { Options } from "../storage.ts";
+import { type Options, timeName } from "../storage.ts";
 import SpeedChart from "./SpeedChart.tsx";
 import Stat from "./Stat.tsx";
-import { useKeyPause } from "./useKeyPause.ts";
+import { useInputPause } from "./useInputPause.ts";
 
 type Props = { result: Result; options: Options; onAgain: () => void };
 
 const focusAndSelect = (field: HTMLInputElement | null) => {
-	if (!field) return;
+	if (!field) return; // The visitor left the results before the clipboard answered
 	field.focus();
 	field.select();
 	field.scrollLeft = 0; // The browser shows the end of the line
@@ -22,7 +23,8 @@ const Results = ({ result, options, onAgain }: Props) => {
 	const [copy, setCopy] = useState<"none" | "done" | "failed">("none");
 	const againRef = useRef<HTMLButtonElement>(null);
 	const messageRef = useRef<HTMLParagraphElement>(null);
-	useKeyPause();
+	const lineRef = useRef<HTMLInputElement>(null);
+	useInputPause();
 
 	useLayoutEffect(() => {
 		const focus = () => againRef.current!.focus({ preventScroll: true });
@@ -38,7 +40,7 @@ const Results = ({ result, options, onAgain }: Props) => {
 
 	const { wpm, accuracy, raw, best, isNewBest, verdict, run } = result;
 	const missed = missedKeys(run).slice(0, 3);
-	const line = `Typing test (${options.seconds}s, ${typeNames[options.type]}): ${wpm} WPM, ${accuracy}% accuracy. "${verdict}"`;
+	const line = `Typing test (${timeName(options.seconds)}, ${typeNames[options.type]}): ${wpm} WPM, ${accuracy}% accuracy. "${verdict}"`;
 
 	const copyLine = async () => {
 		// Empty first, so that a second copy is announced too.
@@ -50,7 +52,8 @@ const Results = ({ result, options, onAgain }: Props) => {
 			setCopy("done");
 		} catch {
 			// Blocked, or not available at all.
-			setCopy("failed");
+			flushSync(() => setCopy("failed"));
+			focusAndSelect(lineRef.current); // Also when the line was there already
 		}
 	};
 
@@ -91,7 +94,7 @@ const Results = ({ result, options, onAgain }: Props) => {
 					<label>
 						Copy it by hand:
 						<input
-							ref={focusAndSelect}
+							ref={lineRef}
 							type='text'
 							readOnly
 							value={line}

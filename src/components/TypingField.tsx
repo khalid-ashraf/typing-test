@@ -1,11 +1,11 @@
-import { type ChangeEvent, type KeyboardEvent, type RefObject, useEffect, useEffectEvent, useRef } from "react";
-import { backspacesForWord, type KeyPress, type Run } from "../engine/run.ts";
+import { type KeyboardEvent, type RefObject, useEffect, useEffectEvent, useLayoutEffect, useRef } from "react";
+import { keysBetween, toPlain } from "../engine/input.ts";
+import { backspacesForWord, isOver, type KeyPress, lockedLength, pressKey, type Run } from "../engine/run.ts";
 
 type Props = {
 	fieldRef: RefObject<HTMLInputElement | null>;
 	run: Run;
 	onKeys: (keys: KeyPress[]) => void;
-	onFocusChange: (hasFocus: boolean) => void;
 };
 
 /** Changes that are not typing. */
@@ -25,26 +25,61 @@ const blocked = new Set([
 /** What a browser deletes as one word stops at a hyphen, so the game does it itself. */
 const deletesWord = new Set(["deleteWordBackward", "deleteSoftLineBackward", "deleteHardLineBackward"]);
 
-const backspaces = (count: number) => Array<string>(count).fill("Backspace");
+/** These have nothing to do here, but a browser may scroll the page with them. */
+const scrollKeys = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "PageUp", "PageDown", "Home", "End"]);
+
+/**
+ * On-screen keyboards select a word and replace it in the next moment. Only a selection that is
+ * still there after this many milliseconds was made by the visitor.
+ */
+const SELECTION_PAUSE = 200;
+
+/** On-screen keyboards send key presses that do not say which key it was. */
+const isRealKey = ({ key, keyCode }: KeyboardEvent) => key !== "Unidentified" && keyCode !== 229;
 
 /**
  * The invisible field over the text. It has one row, so its own cursor stays in the middle of the
  * box, and the browser never has to scroll the page to show it. It turns every change into key
  * presses, and then shows what they led to.
  */
-const TypingField = ({ fieldRef, run, onKeys, onFocusChange }: Props) => {
+const TypingField = ({ fieldRef, run, onKeys }: Props) => {
 	const lastKey = useRef<KeyPress | null>(null);
+	/** What stood in the field after the last change. */
+	const lastValue = useRef("");
 	const isComposing = useRef(false);
+	const selectionTimer = useRef(0);
 
 	const typed = run.typed.join(" ");
 
-	/** Typing always goes on at the end, also after Home, an arrow key, a click or a selection. */
-	const moveToEnd = () => {
+	/**
+	 * Shows what counts, if something else stands in the field, such as a second space. Writing to the
+	 * field makes an on-screen keyboard lose the word it is working on, so this waits for its end.
+	 */
+	const show = () => {
 		const field = fieldRef.current!;
-		const { length } = field.value;
-		// An on-screen keyboard would lose the word it is working on.
-		if (isComposing.current || (field.selectionStart === length && field.selectionEnd === length)) return;
-		field.setSelectionRange(length, length);
+		// The plain text is the same with a curly quote, which can stay, and with an emoji, which cannot.
+		const isShown = toPlain(field.value) === typed && field.value.length === typed.length;
+		if (!isComposing.current && !isShown) field.value = typed;
+		lastValue.current = field.value;
+	};
+	useLayoutEffect(() => {
+		isComposing.current = false; // A new text does not wait for the end of a word
+	}, [run.words]);
+	useLayoutEffect(show);
+
+	const isAtEnd = () => {
+		const { selectionStart, value } = fieldRef.current!;
+		return selectionStart === value.length;
+	};
+	/** Typing always goes on at the end, also after a click or a selection. */
+	const moveToEnd = () => {
+		const { length } = fieldRef.current!.value;
+		if (!isComposing.current && !isAtEnd()) fieldRef.current!.setSelectionRange(length, length);
+	};
+	const moveToEndSoon = () => {
+		clearTimeout(selectionTimer.current);
+		if (isAtEnd()) return;
+		selectionTimer.current = setTimeout(moveToEnd, SELECTION_PAUSE);
 	};
 
 	const press = (keys: string[], timeStamp: number) => {
@@ -57,28 +92,36 @@ const TypingField = ({ fieldRef, run, onKeys, onFocusChange }: Props) => {
 	};
 
 	const handleKeyDown = (e: KeyboardEvent) => {
-		moveToEnd();
+		if (isRealKey(e)) moveToEnd();
+		// Alt and Cmd with an arrow go back a page.
+		if (scrollKeys.has(e.key) && !e.altKey && !e.metaKey) e.preventDefault();
 		// A key that is held down writes one letter. Backspace may go on.
 		if (e.repeat && e.key.length === 1) e.preventDefault();
 		else lastKey.current = { key: e.key, time: e.timeStamp };
 	};
 
-	const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
-		const { value } = e.target;
-		let same = 0;
-		while (same < typed.length && typed[same] === value[same]) same++;
-		press([...backspaces(typed.length - same), ...value.slice(same)], e.timeStamp);
+	const handleChange = ({ timeStamp }: { timeStamp: number }) => {
+		const before = toPlain(lastValue.current);
+		const after = toPlain(fieldRef.current!.value);
+		lastValue.current = fieldRef.current!.value;
+		const keys = keysBetween(before, after, before === typed ? lockedLength(run) : 0);
+		if (keys.length > 0) press(keys, timeStamp);
+		else show();
 	};
 
 	const handleBeforeInput = useEffectEvent((e: InputEvent) => {
 		if (blocked.has(e.inputType)) {
 			e.preventDefault();
-		} else if (deletesWord.has(e.inputType)) {
+		} else if (deletesWord.has(e.inputType) && e.cancelable) {
 			e.preventDefault();
-			press(backspaces(backspacesForWord(run)), e.timeStamp);
+			press(Array<string>(backspacesForWord(run)).fill("Backspace"), e.timeStamp);
+		} else if (e.data === " " && e.cancelable && isOver(pressKey(run, { key: " ", time: e.timeStamp }), e.timeStamp)) {
+			// The field goes away at the end of the run. The browser would then scroll the page with Space.
+			e.preventDefault();
+			press([" "], e.timeStamp);
 		}
 	});
-	const handleSelection = useEffectEvent(moveToEnd);
+	const handleSelection = useEffectEvent(moveToEndSoon);
 
 	useEffect(() => {
 		const field = fieldRef.current!;
@@ -90,6 +133,7 @@ const TypingField = ({ fieldRef, run, onKeys, onFocusChange }: Props) => {
 		return () => {
 			field.removeEventListener("beforeinput", beforeInput);
 			document.removeEventListener("selectionchange", selectionChange);
+			clearTimeout(selectionTimer.current);
 		};
 	}, [fieldRef]);
 
@@ -99,16 +143,19 @@ const TypingField = ({ fieldRef, run, onKeys, onFocusChange }: Props) => {
 			type='text'
 			className='field'
 			aria-label='Type the text here'
-			value={typed}
 			onChange={handleChange}
 			onKeyDown={handleKeyDown}
+			onKeyUp={(e) => isRealKey(e) && moveToEnd()}
 			onCompositionStart={() => (isComposing.current = true)}
-			onCompositionEnd={() => (isComposing.current = false)}
-			onFocus={() => onFocusChange(true)}
-			onBlur={() => onFocusChange(false)}
+			onCompositionEnd={(e) => {
+				isComposing.current = false;
+				handleChange(e);
+				moveToEndSoon();
+			}}
 			autoComplete='off'
-			spellCheck={false}
+			autoCorrect='off'
 			autoCapitalize='none'
+			spellCheck={false}
 		/>
 	);
 };
