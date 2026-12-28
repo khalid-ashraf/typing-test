@@ -467,9 +467,10 @@ footer p {
 	min-width: 0;
 }
 
-/* When the page scrolls to one of these, the focus ring is on the screen too. 1px is for rounding. */
+/* When the page scrolls to one of these, all of it is on the screen, with its focus ring. 1px is for rounding. */
 button,
-.actions input {
+.actions input,
+.actions p {
 	scroll-margin-block: 5px;
 }
 

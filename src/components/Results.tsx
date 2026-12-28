@@ -51,16 +51,17 @@ const Results = ({ result, options, onAgain, replayRef, onReplay }: Props) => {
 	const copyLine = async () => {
 		// Empty first, so that a second copy is announced too.
 		setCopy("none");
-		// On a narrow screen, the message is below the button, which can be the last thing in the window.
-		messageRef.current?.scrollIntoView({ block: "nearest" });
 		try {
 			await navigator.clipboard.writeText(line);
-			setCopy("done");
 		} catch {
 			// Blocked, or not available at all.
 			flushSync(() => setCopy("failed"));
 			focusAndSelect(lineRef.current); // Also when the line was there already
+			return;
 		}
+		flushSync(() => setCopy("done"));
+		// On a narrow screen, the message can be below the window. It has no height before it has a text.
+		messageRef.current?.scrollIntoView({ block: "nearest" });
 	};
 
 	return (
