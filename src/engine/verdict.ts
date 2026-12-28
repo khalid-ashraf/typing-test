@@ -59,8 +59,10 @@ function pickCase(run: Run, best?: number): VerdictCase {
 	if (deleted >= MANY_DELETED && deleted >= presses * MANY_DELETED_SHARE) return "corrections";
 	if (raw >= FAST_WPM && result.accuracy < INACCURATE) return "fastWrong";
 	if (wpm >= FAST_WPM && result.accuracy >= ACCURATE) return "fastAccurate";
-	if (slowedDown(run)) return "slowedDown";
-	if (wpm < AVERAGE_WPM - AVERAGE_RANGE && mistakes === 0) return "careful";
+	// These two joke about being slow. Without a clock, that is what the run is for.
+	const hasClock = run.limit < Infinity;
+	if (hasClock && slowedDown(run)) return "slowedDown";
+	if (hasClock && wpm < AVERAGE_WPM - AVERAGE_RANGE && mistakes === 0) return "careful";
 	if (Math.abs(wpm - AVERAGE_WPM) <= AVERAGE_RANGE) return "average";
 	return "other";
 }

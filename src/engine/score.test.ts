@@ -114,6 +114,17 @@ describe("a personal best", () => {
 		expect(isNewBest({ ...result, wpm: 60.4 }, 60)).toBe(false);
 	});
 
+	test("is never a speed that nobody can type", () => {
+		// 34 words of 5 letters, all of them right.
+		const long = Array(34).fill("abcde").join(" ");
+		const at = (wpm: number) => play(long, Infinity, type(long, 0, (long.length / 5 / wpm) * 60_000));
+		for (const [wpm, isBest] of [[998, true], [999, true], [1000, false], [1001, false], [1e6, false]] as const) {
+			const result = score(at(wpm));
+			expect(shown(result)).toMatchObject({ wpm, accuracy: 100 });
+			expect([isNewBest(result), beatsBest(result, 90)], `${wpm}`).toEqual([isBest, isBest]);
+		}
+	});
+
 	test("is only beaten if there was one", () => {
 		expect(beatsBest(result)).toBe(false);
 		expect(beatsBest(result, 59)).toBe(true);

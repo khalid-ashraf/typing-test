@@ -7,15 +7,14 @@ const MAX_WPM = 200;
 export const lengthFor = (limit: number) => (limit / 60_000) * MAX_WPM * 5;
 
 /**
- * Picks texts at random until they have at least `length` characters, joined by spaces.
- * The same seed gives the same texts. None repeats before all were used, and the first one
- * is never `previous`, the first text of the run before.
+ * Picks texts at random until there are enough. The same seed gives the same texts. None repeats
+ * before all were used, and the first one is never `previous`, the first text of the run before.
  */
-export function pickTexts(texts: readonly string[], length: number, seed: number, previous?: string) {
+function pick(texts: readonly string[], isEnough: (joined: string) => boolean, seed: number, previous?: string) {
 	const random = randomFrom(seed);
 	const picked: string[] = [];
 	let deck: string[] = [];
-	for (let size = 0; size <= length; size += picked[picked.length - 1].length + 1) {
+	while (picked.length === 0 || !isEnough(picked.join(" "))) {
 		if (deck.length === 0) deck = [...texts];
 		const last = picked.length > 0 ? picked[picked.length - 1] : previous;
 		// Only the first card of a deck can be the same as the last one.
@@ -26,3 +25,11 @@ export function pickTexts(texts: readonly string[], length: number, seed: number
 	}
 	return picked;
 }
+
+/** Texts with at least `length` characters, joined by spaces. */
+export const pickTexts = (texts: readonly string[], length: number, seed: number, previous?: string) =>
+	pick(texts, (joined) => joined.length >= length, seed, previous);
+
+/** Texts with at least this many words. The last one is never cut off. */
+export const pickWords = (texts: readonly string[], words: number, seed: number, previous?: string) =>
+	pick(texts, (joined) => joined.split(" ").length >= words, seed, previous);

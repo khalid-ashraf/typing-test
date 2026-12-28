@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { texts } from "../content/texts.ts";
-import { lengthFor, pickTexts } from "./text.ts";
+import { lengthFor, pickTexts, pickWords } from "./text.ts";
 import { keyName } from "./verdict.ts";
 
 const seeds = Array.from({ length: 200 }, (_, seed) => seed);
@@ -44,6 +44,27 @@ describe("picking texts", () => {
 			for (const start of [0, 3, 6]) expect(new Set(picked.slice(start, start + 3)).size).toBe(3);
 			picked.forEach((text, i) => expect(text).not.toBe(picked[i + 1]));
 		}
+	});
+});
+
+describe("picking a number of words", () => {
+	const wordsIn = (list: readonly string[], words: number, seed: number) =>
+		pickWords(list, words, seed).join(" ").split(" ").length;
+
+	test("gives whole lines with 20 to 34 words, whichever are picked", () => {
+		for (const list of [texts.office, texts.picky]) {
+			const longest = Math.max(...list.map((line) => line.split(" ").length));
+			expect(19 + longest).toBeLessThanOrEqual(34);
+			for (const seed of seeds) {
+				expect(wordsIn(list, 20, seed)).toBeGreaterThanOrEqual(20);
+				expect(wordsIn(list, 20, seed)).toBeLessThanOrEqual(34);
+				for (const line of pickWords(list, 20, seed)) expect(list).toContain(line);
+			}
+		}
+	});
+
+	test("gives exactly as many single words", () => {
+		for (const seed of seeds) expect(wordsIn(texts.plain, 25, seed)).toBe(25);
 	});
 });
 

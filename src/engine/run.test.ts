@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { backspacesForWord, elapsed, isOver, newRun, play, pressKey } from "./run.ts";
+import { backspacesForWord, elapsed, isOver, lockedLength, newRun, play, pressKey } from "./run.ts";
 import { type } from "./testRuns.ts";
 
 const MINUTE = 60_000;
@@ -39,6 +39,21 @@ describe("words", () => {
 		expect(backspacesForWord(run)).toBe(count);
 		const keys = Array.from({ length: count }, () => ({ key: "Backspace", time: 1100 }));
 		expect(keys.reduce(pressKey, run).typed).toEqual(left);
+	});
+
+	test.each([
+		["", 0],
+		["thx", 0],
+		["the ", 4],
+		["the su", 4],
+		["thx su", 0],
+		["the sxn rose ", 13], // The wrong word is before a correct one
+		["the sun rxse lxte a", 8],
+	])("Backspace cannot reach the correct words at the start: %j", (characters, length) => {
+		const run = play(text, MINUTE, type(characters, 0, 1000));
+		expect(lockedLength(run)).toBe(length);
+		const keys = Array.from({ length: 50 }, () => ({ key: "Backspace", time: 1100 }));
+		expect(keys.reduce(pressKey, run).typed.join(" ")).toHaveLength(length);
 	});
 
 	test("capitals and punctuation count", () => {
@@ -109,6 +124,25 @@ describe("the end", () => {
 		expect(run.complete).toBe(false);
 		expect(play("the sun", MINUTE, type("the sux<n", 0, 3000)).complete).toBe(true);
 		expect(pressKey(run, { key: " ", time: 3100 }).complete).toBe(true);
+	});
+});
+
+describe("without a clock", () => {
+	const HOUR = 60 * MINUTE;
+
+	test("only the end of the text ends the run, and pauses count", () => {
+		const keys = [...type("the ", 0, 1000), ...type("su", HOUR, HOUR + 100)];
+		const run = play("the sun", Infinity, keys);
+		expect(isOver(run, 5 * HOUR)).toBe(false);
+		expect(elapsed(run, 5 * HOUR)).toBe(5 * HOUR);
+		const finished = pressKey(run, { key: "n", time: 2 * HOUR });
+		expect(isOver(finished, 2 * HOUR)).toBe(true);
+		expect(elapsed(finished, Infinity)).toBe(2 * HOUR);
+	});
+
+	test("Space after a wrong last word ends it too", () => {
+		expect(play("the sun", Infinity, type("the sux", 0, 1000)).complete).toBe(false);
+		expect(play("the sun", Infinity, type("the sux ", 0, 1000)).complete).toBe(true);
 	});
 });
 

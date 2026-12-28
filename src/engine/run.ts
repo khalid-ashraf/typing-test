@@ -61,8 +61,7 @@ export function pressKey(run: Run, { key, time }: KeyPress): Run {
 
 	if (key === "Backspace") {
 		if (current) return { ...run, keys, typed: [...before, current.slice(0, -1)] };
-		// Back into the word before, but only if there is something to correct.
-		if (index === 0 || before[index - 1] === words[index - 1]) return run;
+		if (!canGoBack(run, index)) return run;
 		return { ...run, keys, typed: before };
 	}
 	if (key === " ") {
@@ -70,6 +69,16 @@ export function pressKey(run: Run, { key, time }: KeyPress): Run {
 	}
 	if (!isLetter(key)) return run;
 	return { ...run, keys, typed: [...before, current + key], complete: isLast && current + key === word };
+}
+
+/** Whether Backspace goes from this word back into the one before. It does only if there is something to correct. */
+const canGoBack = ({ words, typed }: Run, index: number) => index > 0 && typed[index - 1] !== words[index - 1];
+
+/** How many letters and spaces at the start of the run Backspace cannot reach any more. */
+export function lockedLength(run: Run) {
+	let first = run.typed.length - 1;
+	while (canGoBack(run, first)) first--;
+	return run.typed.slice(0, first).reduce((sum, word) => sum + word.length + 1, 0);
 }
 
 /** How many times Backspace takes back a whole word. Between two words, that is the one before. */

@@ -2,6 +2,8 @@ import { elapsed, type LoggedKey, type Run } from "./run.ts";
 
 /** Runs with a lower accuracy cannot become a personal best. */
 const MIN_BEST_ACCURACY = 80;
+/** Nobody types this fast, but text that arrives all at once, as from dictation, can. */
+export const IMPOSSIBLE_WPM = 1000;
 
 /** Exact numbers, except for the counts. Use `shown` for the ones on screen. */
 export interface Score {
@@ -61,7 +63,8 @@ export function shown({ wpm, raw, accuracy }: Score) {
 
 /** Compares the numbers people see, so a new best is never the same number as the old one. */
 export function isNewBest(result: Score, best = 0) {
-	return result.accuracy >= MIN_BEST_ACCURACY && shown(result).wpm > Math.round(best);
+	const { wpm } = shown(result);
+	return result.accuracy >= MIN_BEST_ACCURACY && wpm > Math.round(best) && wpm < IMPOSSIBLE_WPM;
 }
 
 /** The first run ever has no best to beat, so it only becomes the best. */

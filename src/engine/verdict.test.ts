@@ -142,6 +142,34 @@ describe("the limits between the cases", () => {
 	});
 });
 
+describe("without a clock", () => {
+	const caseOf = (keys: KeyPress[], best?: number) => judge(play(text, Infinity, keys), 1, best).case;
+	/** Types the whole text at a steady speed. */
+	const whole = (wpm: number) => type(text, 0, (text.length / 5 / wpm) * 60_000);
+
+	test("no verdict is about being slow", () => {
+		expect(caseOf(whole(30))).toBe("other");
+		expect(caseOf(whole(52))).toBe("average");
+		// A long pause before the last letters.
+		const cut = text.length - 5;
+		const seconds = (cut / 5 / 80) * 60_000;
+		expect(caseOf([...type(text.slice(0, cut), 0, seconds), ...type(text.slice(cut), seconds * 3, seconds * 3 + 900)])).toBe("other");
+	});
+
+	test("all other cases are the same as with one", () => {
+		for (const [name, { best }] of Object.entries(examples)) {
+			if (["slowedDown", "careful", "hardlyTyped"].includes(name)) continue;
+			// The same keys, for a text that ends where they end.
+			const { keys } = examples[name as VerdictCase];
+			const typed = play(text, LIMIT, keys).typed.length;
+			const short = text.split(" ").slice(0, typed).join(" ");
+			const run = play(short, Infinity, [...keys, { key: " ", time: keys[keys.length - 1].time }]);
+			expect(run.complete, name).toBe(true);
+			expect(judge(run, 1, best).case, name).toBe(name);
+		}
+	});
+});
+
 test("no input leaves the judge without a line", () => {
 	const random = randomFrom(1);
 	const letters = [...new Set(text), ...Array<string>(15).fill("Backspace"), "#", "Enter", "R"];
