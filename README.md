@@ -1,73 +1,41 @@
-# React + TypeScript + Vite
+# Typing test
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A typing test in the browser. Type the text, and a judge gives a dry verdict on the run, with your speed, your accuracy, a chart and the keys you missed most.
 
-Currently, two official plugins are available:
+- Runs of 15, 30 or 60 seconds, or without a clock: then the run ends with its text, which has 20 to 34 words.
+- Three kinds of text: common words (Plain), short lines about work (Office), and lines with capitals, punctuation and numbers (Picky). All were written for this game.
+- The browser remembers your options, and your best speed for each time and text. Nothing is sent anywhere.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Scoring
 
-## React Compiler
+- **The clock** starts at the first letter. It uses the time of each key press, and keys after the end do not count.
+- **WPM:** the letters of the correct words, with the space after each, divided by 5, per minute. A half-typed last word counts if it is right so far.
+- **Raw WPM:** the same for every letter and space you typed, right or wrong.
+- **Accuracy:** how many of the letters and spaces you typed were right. A mistake still counts after you correct it, and so does a space before the end of a word.
+- **Best:** only runs with at least 80% accuracy count, and only below 1000 WPM.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Two things to know:
 
-## Expanding the ESLint configuration
+- 15 seconds is a noisy measure. One slip changes the result a lot, so use a longer run to compare.
+- On-screen keyboards can put in a whole word at once. If the first word arrives whole, the clock starts only when it arrives, so the speed comes out a little too high.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Run it
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+You need Node.js and pnpm.
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```sh
+pnpm install
+pnpm dev    # opens a local server
+pnpm test   # tests the scoring, the texts and the verdicts
+pnpm build
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The rules are in `src/engine/`, which has no React or browser code. The texts and the verdicts are in `src/content/`.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+## Tested with
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-```
+Chrome on a computer, also with its phone emulation. No real Android phone was tested.
+
+## Where it comes from
+
+This began as a [Frontend Mentor](https://www.frontendmentor.io) challenge. The design, the texts and the code have been replaced since.
