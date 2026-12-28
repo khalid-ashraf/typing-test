@@ -115,10 +115,14 @@ const TypingField = ({ fieldRef, run, onKeys }: Props) => {
 		} else if (deletesWord.has(e.inputType) && e.cancelable) {
 			e.preventDefault();
 			press(Array<string>(backspacesForWord(run)).fill("Backspace"), e.timeStamp);
-		} else if (e.data === " " && e.cancelable && isOver(pressKey(run, { key: " ", time: e.timeStamp }), e.timeStamp)) {
-			// The field goes away at the end of the run. The browser would then scroll the page with Space.
+		} else if (e.inputType === "insertText" && e.data && e.cancelable && isAtEnd()) {
+			// The field goes away at the end of the run. The browser would then go on with the key: it
+			// scrolls the page with Space, and scrolls to the focused button after a letter.
+			const keys = [...toPlain(e.data)];
+			const end = keys.map((key) => ({ key, time: e.timeStamp })).reduce(pressKey, run);
+			if (!isOver(end, e.timeStamp)) return;
 			e.preventDefault();
-			press([" "], e.timeStamp);
+			press(keys, e.timeStamp);
 		}
 	});
 	const handleSelection = useEffectEvent(moveToEndSoon);
