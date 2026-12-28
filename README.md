@@ -4,7 +4,9 @@ A typing test in the browser. Type the text, and a judge gives a dry verdict on 
 
 - Runs of 15, 30 or 60 seconds, or without a clock: then the run ends with its text, which has 20 to 34 words.
 - Three kinds of text: common words (Plain), short lines about work (Office), and lines with capitals, punctuation and numbers (Picky). All were written for this game.
-- The browser remembers your options, and your best speed for each time and text. Nothing is sent anywhere.
+- "Race your best" shows a faint second cursor, which types at the speed of your best run for that time and text.
+- "See the evidence" plays your last run again in real time, with every mistake and correction.
+- The browser remembers your options, and your best run for each time and text. Nothing is sent anywhere.
 
 ## Scoring
 
