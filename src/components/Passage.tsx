@@ -60,7 +60,8 @@ const Passage = ({ words, typed, isWaiting, ghost, start }: Props) => {
 	const textRef = useRef<HTMLDivElement>(null);
 	const cursorRef = useRef<HTMLSpanElement>(null);
 	const ghostRef = useRef<HTMLSpanElement>(null);
-	const ghostRow = useRef(0);
+	/** Undefined while there is no ghost on the screen. */
+	const ghostRow = useRef<number>(undefined);
 	const [ghostPlace, setGhostPlace] = useState<number>();
 
 	const wordAt = typed.length - 1;
@@ -72,6 +73,8 @@ const Passage = ({ words, typed, isWaiting, ghost, start }: Props) => {
 		return ghost![next]?.time ?? Infinity;
 	});
 	const showsGhost = ghost && start !== undefined && ghostPlace !== undefined;
+	// Switched off. Its old place would be wrong when it is switched on again.
+	if (!ghost && ghostPlace !== undefined) setGhostPlace(undefined);
 	/** On the letter to type next, only the cursor shows. In a shorter text, the ghost waits at the end. */
 	const isCovered = showsGhost && Math.min(ghostPlace, words.join(" ").length) === placeOf({ words, typed });
 
@@ -91,10 +94,14 @@ const Passage = ({ words, typed, isWaiting, ghost, start }: Props) => {
 
 	const placeGhost = () => {
 		const mark = ghostRef.current;
-		if (!mark || ghostPlace === undefined) return;
+		if (!mark || ghostPlace === undefined) {
+			ghostRow.current = undefined;
+			return;
+		}
 		const { word, letter } = letterAt(words, ghostPlace);
 		const { left, row, rowHeight } = spotOf(textRef.current!, word, letter);
-		// Within a row it glides like the cursor. To another row it jumps, and never slides across the text.
+		// Within a row it glides like the cursor. To its first place and to another row it jumps, and
+		// never slides across the text.
 		mark.style.transition = row === ghostRow.current ? "" : "none";
 		mark.style.translate = `${left}px ${row * rowHeight}px`;
 		ghostRow.current = row;
