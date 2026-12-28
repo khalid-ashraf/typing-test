@@ -205,9 +205,14 @@ button {
 }
 
 .caps-lock {
-	margin-left: auto;
+	align-self: last baseline;
+	/* 6px, so that the last row is as high as the speed. */
+	margin: 0 0 6px auto;
 	color: var(--fg, #f5f5f5);
 	font-size: 16px;
+	line-height: 20px;
+	/* In two rows, if there is not enough room next to the speed. */
+	white-space: normal;
 }
 
 /* The text */
@@ -329,10 +334,16 @@ footer p {
 }
 
 .stats {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
+	display: flex;
+	flex-wrap: wrap;
 	line-height: 1.2;
 	white-space: nowrap;
+}
+
+/* Two in a row. Text that arrives all at once can give speeds that are too long for that. */
+.stat {
+	min-width: 50%;
+	padding-right: 8px;
 }
 
 .stat strong {
@@ -446,6 +457,16 @@ button {
 	}
 }
 
+@media (max-width: 359px) {
+	.numbers {
+		gap: 12px;
+	}
+
+	.caps-lock {
+		font-size: 14px;
+	}
+}
+
 @media (min-width: 640px) {
 	main {
 		--gap: 20px;
@@ -509,8 +530,8 @@ button {
 		font-size: 32px;
 	}
 
-	.stats {
-		grid-template-columns: 152px 1fr;
+	.stat {
+		min-width: 152px;
 	}
 
 	.stat strong {
@@ -572,6 +593,7 @@ button {
 .low footer {
 	grid-template-columns: 1fr auto;
 	align-items: center;
+	height: 44px;
 	margin-top: 8px;
 }
 
