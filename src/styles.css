@@ -710,6 +710,7 @@ button {
 	from {
 		opacity: 0;
 		translate: 0 12px;
+		outline-color: Highlight;
 	}
 }
 
